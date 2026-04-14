@@ -9,13 +9,14 @@ Claude Code 세션에서:
 ```
 /plugin marketplace add sabinanfranz/day1-b2b-sgh-skills
 /plugin install validated-plan@day1-b2b-sgh-skills
+/plugin install srt-qa-pipeline@day1-b2b-sgh-skills
 ```
 
 로컬 경로로 테스트 시:
 
 ```
 /plugin marketplace add C:\Users\admin\Desktop\B2B\day1-b2b-sgh-skills
-/plugin install validated-plan@day1-b2b-sgh-skills
+/plugin install srt-qa-pipeline@day1-b2b-sgh-skills
 ```
 
 ## 포함 플러그인
@@ -35,10 +36,55 @@ Claude Code 세션에서:
 - "validated plan"
 - "검증 기반 계획"
 
+---
+
+### srt-qa-pipeline
+
+한국어 강의 SRT 자막 검수·교정 4단계 파이프라인.
+
+**포함 스킬**:
+
+- `srt-preprocess` — SRT → 1차 전처리 MD (타임코드·HTML 제거)
+- `subtitle-glossary` — 1차 전처리 MD → 그로서리 JSON (Type 1 문맥 오기 · Type 2 표기 오기 · Type 3 발화 패턴 오기 8종)
+- `srt-qa-pipeline` — 오케스트레이터 (SRT → MD → JSON → 교정 SRT → Diff 리포트 MD)
+
+**포함 리소스**:
+
+- `scripts/apply_glossary_to_srt.py` — 글로서리 교정을 원본 SRT에 정확히 적용하는 Python 스크립트 (플러그인에 번들, 별도 다운로드 불필요)
+
+**선행 조건**:
+
+- Python 3.10 이상 (`python`, `py`, `python3` 중 하나로 실행 가능)
+- Node.js 16 이상
+
+**트리거 예시**:
+
+- "자막 교정 파이프라인"
+- "srt qa"
+- "srt 자동 교정"
+- "자막 풀 파이프라인"
+
+**사용**:
+
+```
+/srt-qa-pipeline "C:/path/to/자막.srt"
+```
+
+산출물은 SRT와 같은 폴더에 생성:
+
+- `*_1차 전처리.md` — 타임코드·HTML 제거된 순수 텍스트
+- `*_glossary.json` — 검수 결과 (Type 1/2/3 + 판단 근거)
+- `*_corrected.srt` — 글로서리 반영된 교정 SRT (타임코드·번호 보존)
+- `*_diff_report.md` — 블록별 BEFORE/AFTER 비교, 한 블록 다중 엔트리 중복 포함
+
+**크로스 플랫폼**: Windows에서 1차 검증됨. macOS/Linux도 기본 지원하나 이슈 발견 시 GitHub Issue로 제보 바람.
+
+**기존 로컬 스킬 충돌 시**: `~/.claude/skills/srt-preprocess`·`subtitle-glossary`·`srt-qa-pipeline`을 이미 직접 설치해 두었다면, 플러그인 설치 전에 백업 후 제거 권장. 이름 경합 시 Claude Code 기본 해석에 따라 우선순위가 불안정할 수 있음.
+
 ## 의존성
 
-내부 스킬이 `planner`, `critic`, `architect`, `ralph`, `executor` 에이전트를 호출합니다.
-oh-my-claudecode(OMC) 플러그인이 먼저 설치돼 있어야 정상 동작합니다.
+- **validated-plan**: `planner`, `critic`, `architect`, `ralph`, `executor` 에이전트 호출 → oh-my-claudecode(OMC) 플러그인 선행 필요
+- **srt-qa-pipeline**: Python 3.10+ · Node.js 16+ 필요. OMC 의존성 없음
 
 ## 디렉터리 구조
 
@@ -49,11 +95,23 @@ day1-b2b-sgh-skills/
 ├── README.md
 └── skills/
     ├── validated-plan/SKILL.md
-    └── validated-plan-only/SKILL.md
+    ├── validated-plan-only/SKILL.md
+    ├── srt-preprocess/SKILL.md
+    ├── subtitle-glossary/SKILL.md
+    └── srt-qa-pipeline/
+        ├── SKILL.md
+        └── scripts/
+            └── apply_glossary_to_srt.py
 ```
 
 ## 스킬 추가 방법
 
 1. `skills/<skill-name>/SKILL.md` 생성 (frontmatter 포함)
 2. `.claude-plugin/marketplace.json`의 `plugins[].skills` 배열에 경로 추가 (또는 새 플러그인 엔트리 추가)
-3. `metadata.version` 갱신
+3. 리소스 스크립트가 있다면 `skills/<skill-name>/scripts/` 하위에 배치
+4. `metadata.version` 갱신
+
+## 릴리스 이력
+
+- **v0.2.0** (2026-04-14) — `srt-qa-pipeline` 플러그인 신규 추가 (스킬 3개 + Python 번들 스크립트)
+- **v0.1.0** — 초기 릴리스 (`validated-plan`)
