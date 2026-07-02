@@ -6,12 +6,12 @@
   },
   "metadata": {
     "description": "Day1 B2B 본부에서 사용하는 Claude Code 스킬 모음",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "plugins": [
     {
       "name": "validated-plan",
-      "description": "계획과 검증 기준을 함께 성숙시키고 실행·Gap 보완까지 완주하는 자기강화 루프 (풀 루프 + plan-only 두 스킬)",
+      "description": "계획과 검증 기준을 함께 성숙시키고 실행·Gap 보완까지 완주하는 자기강화 루프 (풀 루프 + plan-only 두 스킬). 순정 Claude Code만으로 동작 — OMC 불필요",
       "source": "./",
       "strict": false,
       "skills": [
@@ -28,6 +28,15 @@
         "./skills/srt-preprocess",
         "./skills/subtitle-glossary",
         "./skills/srt-qa-pipeline"
+      ]
+    },
+    {
+      "name": "development-harness",
+      "description": "장기 개발 작업을 R1~R6 난이도 sizing → Level 0~3 하네스로 라우팅하고 검증/검수 분리·레벨별 evidence·핸드오프(resume contract)를 강제하는 상위 오케스트레이션 하네스 (v2.1 룰북). Level 3은 validated-plan을 실행 커널로 사용. 순정 Claude Code만으로 동작",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/development-harness"
       ]
     }
   ]

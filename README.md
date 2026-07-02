@@ -10,6 +10,7 @@ Claude Code 세션에서:
 /plugin marketplace add sabinanfranz/day1-b2b-sgh-skills
 /plugin install validated-plan@day1-b2b-sgh-skills
 /plugin install srt-qa-pipeline@day1-b2b-sgh-skills
+/plugin install development-harness@day1-b2b-sgh-skills
 ```
 
 로컬 경로로 테스트 시:
@@ -35,6 +36,32 @@ Claude Code 세션에서:
 - "{주제}를 위한 계획을 짜"
 - "validated plan"
 - "검증 기반 계획"
+
+**아티팩트 경로**: `.claude/plans/{task-slug}/` (v0.3.0부터. 이전 버전은 `.omc/plans/`였음 — 진행 중인 계획이 있으면 폴더를 옮긴 뒤 업그레이드할 것)
+
+---
+
+### development-harness
+
+장기 개발 작업을 위한 **상위 오케스트레이션 하네스**. 작업을 R1~R6 여섯 축으로 난이도 sizing하고 Level 0~3 하네스로 라우팅하며, 검증(verification)/검수(validation) 분리·레벨별 evidence·정합성(alignment)·핸드오프(resume contract)를 강제한다.
+
+포함 스킬:
+
+- `development-harness` — SKILL.md + 참조 3종 (`rulebook-v2.md` 전체 규칙 · `templates.md` 아티팩트 템플릿 · `examples.md` 좋은/나쁜 sizing 예시)
+
+핵심 규칙 (v2.1):
+
+- 점수 매핑: 0축=L0 직접 수정 · 1~2축=L1 경량 계획 · 3~4축=L2 검증/검수 · 5~6축=L3 validated-plan 위임
+- 강제 상향: R4(리스크)/R5(검수) 체크 하나라도 = 최소 L2 · 스키마/API/사용자 대면 변경 = 최소 L2 · Wave 전체/Complex = L3. 최종 레벨 = max(점수 레벨, 강제 레벨)
+- 완료 = 검증 + 검수 + evidence + alignment + 핸드오프 5개 전부 ("테스트 통과 ≠ 검수")
+
+트리거 예시:
+
+- "development harness"
+- "R1~R6", "난이도 sizing"
+- "handoff-ready", "resume contract", "작업 하네스"
+
+**validated-plan 연계**: Level 3 작업은 `validated-plan` 스킬을 실행 커널로 호출한다. Level 0~2는 단독 동작하지만, Level 3까지 쓰려면 `validated-plan` 플러그인을 함께 설치할 것.
 
 ---
 
@@ -83,7 +110,7 @@ Claude Code 세션에서:
 
 ## 의존성
 
-- **validated-plan**: `planner`, `critic`, `architect`, `ralph`, `executor` 에이전트 호출 → oh-my-claudecode(OMC) 플러그인 선행 필요
+- **validated-plan / development-harness**: 순정 Claude Code만으로 동작 — **OMC 불필요** (v0.3.0부터). 서브에이전트 위임은 내장 `general-purpose` 에이전트 + 스킬에 내장된 역할 프롬프트(planner/critic/architect/executor)로 실행된다. development-harness의 Level 3만 validated-plan 플러그인이 필요.
 - **srt-qa-pipeline**: Python 3.10+ · Node.js 16+ 필요. OMC 의존성 없음
 
 ## 디렉터리 구조
@@ -96,6 +123,12 @@ day1-b2b-sgh-skills/
 └── skills/
     ├── validated-plan/SKILL.md
     ├── validated-plan-only/SKILL.md
+    ├── development-harness/
+    │   ├── SKILL.md
+    │   └── references/
+    │       ├── rulebook-v2.md
+    │       ├── templates.md
+    │       └── examples.md
     ├── srt-preprocess/SKILL.md
     ├── subtitle-glossary/SKILL.md
     └── srt-qa-pipeline/
@@ -113,5 +146,6 @@ day1-b2b-sgh-skills/
 
 ## 릴리스 이력
 
+- **v0.3.0** (2026-07-03) — `development-harness` 플러그인 신규 추가 (R1~R6 sizing · Level 0~3 라우팅 · v2.1 룰북). `validated-plan`/`validated-plan-only` 탈OMC — 서브에이전트를 내장 `general-purpose` + 역할 프롬프트로 치환, 순정 Claude Code만으로 동작. ⚠ 아티팩트 경로 변경: `.omc/plans/` → `.claude/plans/`
 - **v0.2.0** (2026-04-14) — `srt-qa-pipeline` 플러그인 신규 추가 (스킬 3개 + Python 번들 스크립트)
 - **v0.1.0** — 초기 릴리스 (`validated-plan`)
