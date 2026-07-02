@@ -31,11 +31,26 @@ Phase 1: Plan + Validation 성숙
   Step 6:  Plan v2 작성                              ← planner
 
 Phase 2: 실행 + Gap 보완
-  Step 7:  Plan v2 실행                              ← ralph
+  Step 7:  Plan v2 실행                              ← 실행 루프 (오케스트레이터)
   Step 8:  실행 결과를 Validation v2로 체크 → Gap 파악 ← critic
   Step 9:  Gap 보완 계획 작성                         ← planner
   Step 10: Gap 보완 실행 → 마무리                     ← executor
 ```
+
+---
+
+## 에이전트 치환 규칙 (순정 Claude Code)
+
+이 스킬은 외부 플러그인 에이전트에 의존하지 않는다. 위 흐름의 planner/critic/architect/executor는 **역할 이름**이며, 모두 순정 Claude Code의 `Agent(subagent_type="general-purpose", model="opus")` 호출에 아래 역할 프롬프트를 프롬프트 맨 앞에 붙여 실행한다.
+
+**역할 프롬프트**:
+
+- **planner** — "너는 전략 계획 컨설턴트다. 목표를 실행 가능한 Step으로 분해하고 각 Step에 산출물과 수락 기준을 명시한다. 지시받은 경로에 계획 파일을 직접 저장한다."
+- **critic** — "너는 적대적 리뷰어다. 계획·검증 기준·실행 결과의 결함을 구조적으로 찾고, 모든 판정을 pass/fail + 근거로 제시한다. READ-ONLY: 어떤 파일도 생성·수정하지 말고 결과 전문을 최종 메시지로 반환하라."
+- **architect** — "너는 아키텍처 분석가다. 평가 대상의 구조적 품질을 분석·판정만 하고, 대안 산출물을 직접 작성하지 않는다. READ-ONLY: 어떤 파일도 생성·수정하지 말고 결과 전문을 최종 메시지로 반환하라."
+- **executor** — "너는 집중 실행자다. 주어진 계획의 작업만 정확히 수행하고 과잉 구현하지 않는다. 완료 후 변경 파일 목록과 결과를 보고하라."
+
+critic·architect의 read-only는 프롬프트로 강제한다 — 이들이 파일을 쓰면 "오케스트레이터가 저장" 패턴과 충돌한다. 서브에이전트가 READ-ONLY 지시를 어기고 파일을 썼다면 그 파일을 삭제하고, 최종 메시지 내용으로 오케스트레이터가 다시 저장한다.
 
 ---
 
@@ -117,7 +132,7 @@ Round B (감지 안됨): 성공기준 Q×3 + 제약 Q×3 (기존 고정 구조)
 
 ### 0-c. Clarify 산출물 저장
 
-Clarify 완료 후 결과를 `.omc/plans/{task-slug}/clarify-result.md`에 저장한다.
+Clarify 완료 후 결과를 `.claude/plans/{task-slug}/clarify-result.md`에 저장한다.
 {task-slug}는 사용자 요청에서 핵심 키워드 2-3개를 kebab-case로 조합.
 
 ```markdown
@@ -147,13 +162,13 @@ Clarify 완료 후 결과를 `.omc/plans/{task-slug}/clarify-result.md`에 저�
 ## Step 1: Plan v1 설계
 
 ```
-Agent(subagent_type="oh-my-claudecode:planner", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   ← 역할 프롬프트: planner
 ```
 
 **프롬프트에 포함할 것**:
 - `clarify-result.md` 파일 경로
 - 지시: "clarify-result.md를 읽고, 목표/이유/성공기준/제약을 모두 반영한 실행 계획을 설계하라"
-- 지시: "계획을 `.omc/plans/{task-slug}/plan-v1.md`에 저장하라"
+- 지시: "계획을 `.claude/plans/{task-slug}/plan-v1.md`에 저장하라"
 - 지시: "각 Step에 산출물과 수락 기준 명시. Step 수 제한 없음 — Core >= 1이 유일한 구조 제약."
 - 지시: **"계획의 첫 번째 행위로, 이 작업의 핵심 난이도를 식별하라."**
 
@@ -186,14 +201,14 @@ Agent(subagent_type="oh-my-claudecode:planner", model="opus")
     산출물에서 도메인 로직을 삭제했을 때 남는 것이 있으면 → 2개 Step으로 분리.
   **Core 태그가 0개이면 계획이 불완전하다. 반드시 1개 이상의 Core Step을 포함하라.**"
 
-**산출물**: `.omc/plans/{task-slug}/plan-v1.md`
+**산출물**: `.claude/plans/{task-slug}/plan-v1.md`
 
 ---
 
 ## Step 2: Validation v1 생성
 
 ```
-Agent(subagent_type="oh-my-claudecode:critic", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   ← 역할 프롬프트: critic
 ```
 
 **프롬프트에 포함할 것**:
@@ -215,7 +230,7 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
 - 지시: "모호한 표현(충분히, 적절히, 잘) 사용 금지. 임계값을 명시하라"
 - 지시: "clarify 결과와 Plan v1에서 암묵적으로 가정하고 있는 전제를 식별하라. 식별된 가정 중 검증이 필요한 것은 검증 기준에 반영하라."
 
-Critic은 Read-only이므로, **결과를 받은 후 오케스트레이터가** `.omc/plans/{task-slug}/validation-v1.md`**에 저장**한다.
+Critic은 Read-only이므로, **결과를 받은 후 오케스트레이터가** `.claude/plans/{task-slug}/validation-v1.md`**에 저장**한다.
 
 **산출물 포맷**:
 ```markdown
@@ -251,7 +266,7 @@ Critic은 Read-only이므로, **결과를 받은 후 오케스트레이터가** 
 ## Step 3: 메타 검증으로 Validation v1 평가
 
 ```
-Agent(subagent_type="oh-my-claudecode:architect", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   ← 역할 프롬프트: architect
 ```
 
 **이 Step에서 architect는 분석만 수행한다. Validation v2를 직접 작성하지 않는다.**
@@ -264,7 +279,7 @@ Agent(subagent_type="oh-my-claudecode:architect", model="opus")
 - 지시: "fail 항목에 대해 구체적 개선 방향을 제시하라"
 - 지시: "메타 항목 2-2(평가자간 일치), 2-3(반복 안정성), 3-1~3-3(합성 계획 필요)은 논리적 추론으로 판정하라. 실제 에이전트 스폰이나 합성 계획 생성은 하지 않는다."
 
-결과를 받은 후 오케스트레이터가 `.omc/plans/{task-slug}/meta-evaluation.md`에 저장한다.
+결과를 받은 후 오케스트레이터가 `.claude/plans/{task-slug}/meta-evaluation.md`에 저장한다.
 
 ### 메타 Validation Set (17개 — SKILL에 하드코딩)
 
@@ -313,7 +328,7 @@ Validation 자체의 품질을 4축으로 평가하는 고정 기준.
 ## Step 4: Validation v2 작성
 
 ```
-Agent(subagent_type="oh-my-claudecode:critic", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   ← 역할 프롬프트: critic
 ```
 
 **프롬프트에 포함할 것**:
@@ -323,7 +338,7 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
 - 지시: "테스트셋은 pass 케이스(2개) + 경계 케이스(1개) + fail 케이스(2개)를 포함하라"
 - 지시: "모호한 표현 사용 금지. 임계값 명시. 경계 판정 규칙 명시."
 
-결과를 받은 후 오케스트레이터가 `.omc/plans/{task-slug}/validation-v2.md`에 저장한다.
+결과를 받은 후 오케스트레이터가 `.claude/plans/{task-slug}/validation-v2.md`에 저장한다.
 
 **산출물 포맷**:
 ```markdown
@@ -366,7 +381,7 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
 ## Step 5: Plan v1을 Validation v2로 리뷰
 
 ```
-Agent(subagent_type="oh-my-claudecode:critic", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   ← 역할 프롬프트: critic
 ```
 
 **프롬프트에 포함할 것**:
@@ -407,7 +422,7 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
     각 항목별 pass/fail 판정 + 근거를 제시하라.
     fail 항목에 대해 구체적 수정 포인트를 제시하라.
 
-결과를 받은 후 오케스트레이터가 `.omc/plans/{task-slug}/plan-v1-review.md`에 저장한다.
+결과를 받은 후 오케스트레이터가 `.claude/plans/{task-slug}/plan-v1-review.md`에 저장한다.
 
 **산출물 포맷**:
 ```markdown
@@ -447,45 +462,47 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
 ## Step 6: Plan v2 작성
 
 ```
-Agent(subagent_type="oh-my-claudecode:planner", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   ← 역할 프롬프트: planner
 ```
 
 **프롬프트에 포함할 것**:
 - `plan-v1.md` + `plan-v1-review.md` + `validation-v2.md` 파일 경로
 - 지시: "Plan v1과 리뷰 결과의 수정 포인트를 읽고, 모든 수정 포인트를 반영한 Plan v2를 작성하라"
 - 지시: "Validation v2의 15개 항목을 의식하며 각 항목을 통과할 수 있도록 설계하라"
-- 지시: "Plan v2를 `.omc/plans/{task-slug}/plan-v2.md`에 저장하라"
+- 지시: "Plan v2를 `.claude/plans/{task-slug}/plan-v2.md`에 저장하라"
 - 지시: "v1 대비 변경 사항을 Changelog 섹션에 명시하라"
 - 지시: "Plan의 마지막 Step에 검증 절차를 포함하라: validation-v2.md의 15개 항목으로 자체 체크"
 
-**산출물**: `.omc/plans/{task-slug}/plan-v2.md`
+**산출물**: `.claude/plans/{task-slug}/plan-v2.md`
 
 ---
 
 ## Step 7: Plan v2 실행
 
-```
-Skill("oh-my-claudecode:ralph")
-```
+**오케스트레이터(메인 세션)가 직접 실행한다** — 별도 실행 스킬 없이 아래 루프를 따른다.
 
-**Ralph에 전달할 컨텍스트**:
-- Plan 경로: `.omc/plans/{task-slug}/plan-v2.md`
-- 지시: "plan-v2.md의 각 Step을 실제 구현하라"
-- 지시: "Plan에 명시된 수락 기준을 따르라"
+**실행 루프**:
+1. 시작 커밋 기록: `git rev-parse HEAD` → {start-commit}. (git 저장소가 아니면 변경 파일 목록을 수동으로 추적)
+2. `.claude/plans/{task-slug}/plan-v2.md`의 Step을 순서대로 구현한다.
+3. 각 Step 완료 시 Plan에 명시된 수락 기준을 즉시 확인한다.
+4. 수락 기준 실패 시 수정 후 재시도. **동일 실패 2회면 3번째 변주를 시도하지 말고 중단**하고 사용자에게 보고한다.
+5. 모든 Step 완료까지 반복한다.
+
+규모가 큰 Step은 executor 역할 프롬프트를 붙인 `Agent(general-purpose, opus)`로 위임할 수 있다. 이때도 수락 기준 확인은 오케스트레이터가 직접 한다.
 
 **종료 조건**: Plan v2의 모든 Step 완료.
 
 ### Step 7 완료 후: 실행 결과 매니페스트 생성
 
-Ralph 완료 직후, **오케스트레이터가** 실행 결과물의 위치를 매니페스트로 정리한다.
+실행 완료 직후, **오케스트레이터가** 실행 결과물의 위치를 매니페스트로 정리한다.
 이 매니페스트는 Step 8에서 critic이 결과물을 찾는 데 사용된다.
 
 ```bash
 # 오케스트레이터가 실행:
 cd {project-root}
-git diff --name-only HEAD~1..HEAD > .omc/plans/{task-slug}/execution-manifest.md
-# 또는 Ralph 실행 중 변경된 파일이 여러 커밋에 걸쳐 있으면:
-git diff --name-only {ralph-start-commit}..HEAD > .omc/plans/{task-slug}/execution-manifest.md
+git diff --name-only HEAD~1..HEAD > .claude/plans/{task-slug}/execution-manifest.md
+# 또는 실행 중 변경된 파일이 여러 커밋에 걸쳐 있으면:
+git diff --name-only {start-commit}..HEAD > .claude/plans/{task-slug}/execution-manifest.md
 ```
 
 매니페스트에 아래 정보를 추가한다:
@@ -504,14 +521,14 @@ git diff --name-only {ralph-start-commit}..HEAD > .omc/plans/{task-slug}/executi
 - ...
 ```
 
-**산출물**: `.omc/plans/{task-slug}/execution-manifest.md`
+**산출물**: `.claude/plans/{task-slug}/execution-manifest.md`
 
 ---
 
 ## Step 8: 실행 결과를 Validation v2로 체크 → Gap 파악
 
 ```
-Agent(subagent_type="oh-my-claudecode:critic", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   ← 역할 프롬프트: critic
 ```
 
 **프롬프트에 포함할 것**:
@@ -520,7 +537,7 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
 - 지시: "각 항목별 pass/fail 판정 + 근거를 제시하라"
 - 지시: "fail 항목을 Gap 목록으로 정리하고, 각 Gap에 대해 구체적으로 무엇이 부족한지 명시하라"
 
-결과를 받은 후 오케스트레이터가 `.omc/plans/{task-slug}/execution-review.md`에 저장한다.
+결과를 받은 후 오케스트레이터가 `.claude/plans/{task-slug}/execution-review.md`에 저장한다.
 
 **산출물 포맷**:
 ```markdown
@@ -549,23 +566,23 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
 Step 8에서 Gap이 발견된 경우에만 실행.
 
 ```
-Agent(subagent_type="oh-my-claudecode:planner", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   ← 역할 프롬프트: planner
 ```
 
 **프롬프트에 포함할 것**:
 - `execution-review.md` + `validation-v2.md` + `plan-v2.md` 파일 경로
 - 지시: "execution-review.md의 Gap 목록을 읽고, 각 Gap을 해소하는 보완 계획을 작성하라"
 - 지시: "보완 계획은 Gap 해소에 필요한 최소한의 작업만 포함하라. 과잉 설계하지 마라."
-- 지시: "`.omc/plans/{task-slug}/gap-plan.md`에 저장하라"
+- 지시: "`.claude/plans/{task-slug}/gap-plan.md`에 저장하라"
 
-**산출물**: `.omc/plans/{task-slug}/gap-plan.md`
+**산출물**: `.claude/plans/{task-slug}/gap-plan.md`
 
 ---
 
 ## Step 10: Gap 보완 실행 → 마무리
 
 ```
-Agent(subagent_type="oh-my-claudecode:executor", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   ← 역할 프롬프트: executor
 ```
 
 **프롬프트에 포함할 것**:
@@ -588,17 +605,19 @@ Agent(subagent_type="oh-my-claudecode:executor", model="opus")
 | 4 | critic (opus) | Validation v2 작성 | 오케스트레이터가 저장 |
 | 5 | critic (opus) | Plan v1 리뷰 | 오케스트레이터가 저장 |
 | 6 | planner (opus) | Plan v2 작성 | 직접 저장 |
-| 7 | ralph skill | Plan v2 실행 | 실행 모드 |
+| 7 | 오케스트레이터 (메인 세션) | Plan v2 실행 루프 | 실행 모드 |
 | 8 | critic (opus) | 실행 결과 체크 + Gap 파악 | 오케스트레이터가 저장 |
 | 9 | planner (opus) | Gap 보완 계획 | 직접 저장 |
 | 10 | executor (opus) | Gap 보완 실행 | 실행 모드 |
+
+> 표의 에이전트는 모두 **역할 이름**이다 — 실제 실행은 상단 '에이전트 치환 규칙' 섹션대로 `general-purpose` + 역할 프롬프트로 한다.
 
 ---
 
 ## 상태 관리
 
 ```
-.omc/plans/{task-slug}/
+.claude/plans/{task-slug}/
 ├── clarify-result.md        ← Step 0
 ├── plan-v1.md               ← Step 1
 ├── validation-v1.md         ← Step 2
@@ -619,7 +638,7 @@ Phase 1 완료 후 (Step 6), compact를 실행하여 컨텍스트를 정리한�
 Phase 2 (Step 7-10)는 파일 기반으로 이전 산출물을 참조하므로 compact 후에도 작동한다.
 
 ```
-Step 0-6 완료 → compact → Step 7 (ralph) → Step 8-10
+Step 0-6 완료 → compact → Step 7 (실행 루프) → Step 8-10
 ```
 
 ---
@@ -629,7 +648,7 @@ Step 0-6 완료 → compact → Step 7 (ralph) → Step 8-10
 - 모든 Step은 **순차 실행**. 각 Step의 산출물이 다음 Step의 입력.
 - Step 0의 Depth는 자동 판정하되, 사용자에게 고지.
 - Step 3에서 architect는 **분석/평가만** 수행. Validation v2 작성은 Step 4에서 critic이 담당.
-- Step 7의 Ralph는 **Plan v2를 실행**하는 것이 목표. Validation 검증은 Step 8에서 별도 수행.
+- Step 7의 실행 루프는 **Plan v2를 실행**하는 것이 목표. Validation 검증은 Step 8에서 별도 수행.
 - Step 8에서 전체 pass이면 Step 9-10 스킵.
 - Step 10에서 executor는 Gap 보완에 필요한 **최소한의 작업만** 수행. 과잉 구현하지 않는다.
 
@@ -678,4 +697,3 @@ Gap: {있음/없음}
 {Gap 있음 → "▶ 다음: Step 9 — Gap 보완 계획 (planner)"}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
-- Step 10에서 executor는 Gap 보완에 필요한 **최소한의 작업만** 수행. 과잉 구현하지 않는다.

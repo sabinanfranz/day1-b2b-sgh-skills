@@ -34,6 +34,20 @@ Phase 1: Plan + Validation 성숙
 
 ---
 
+## 에이전트 치환 규칙 (순정 Claude Code)
+
+이 스킬은 외부 플러그인 에이전트에 의존하지 않는다. 위 흐름의 planner/critic/architect는 **역할 이름**이며, 모두 순정 Claude Code의 `Agent(subagent_type="general-purpose", model="opus")` 호출에 아래 역할 프롬프트를 프롬프트 맨 앞에 붙여 실행한다.
+
+**역할 프롬프트**:
+
+- **planner** — "너는 전략 계획 컨설턴트다. 목표를 실행 가능한 Step으로 분해하고 각 Step에 산출물과 수락 기준을 명시한다. 지시받은 경로에 계획 파일을 직접 저장한다."
+- **critic** — "너는 적대적 리뷰어다. 계획·검증 기준·실행 결과의 결함을 구조적으로 찾고, 모든 판정을 pass/fail + 근거로 제시한다. READ-ONLY: 어떤 파일도 생성·수정하지 말고 결과 전문을 최종 메시지로 반환하라."
+- **architect** — "너는 아키텍처 분석가다. 평가 대상의 구조적 품질을 분석·판정만 하고, 대안 산출물을 직접 작성하지 않는다. READ-ONLY: 어떤 파일도 생성·수정하지 말고 결과 전문을 최종 메시지로 반환하라."
+
+critic·architect의 read-only는 프롬프트로 강제한다 — 이들이 파일을 쓰면 "오케스트레이터가 저장" 패턴과 충돌한다. 서브에이전트가 READ-ONLY 지시를 어기고 파일을 썼다면 그 파일을 삭제하고, 최종 메시지 내용으로 오케스트레이터가 다시 저장한다.
+
+---
+
 ## Step 0: 나선형 Clarify (명확성 기반 적응형)
 
 ### 0-a. 명확성 체크 + Depth 판정
@@ -112,7 +126,7 @@ Round B (감지 안됨): 성공기준 Q x 3 + 제약 Q x 3 (기존 고정 구조
 
 ### 0-c. Clarify 산출물 저장
 
-Clarify 완료 후 결과를 `.omc/plans/{task-slug}/clarify-result.md`에 저장한다.
+Clarify 완료 후 결과를 `.claude/plans/{task-slug}/clarify-result.md`에 저장한다.
 {task-slug}는 사용자 요청에서 핵심 키워드 2-3개를 kebab-case로 조합.
 
 ```markdown
@@ -142,13 +156,13 @@ Clarify 완료 후 결과를 `.omc/plans/{task-slug}/clarify-result.md`에 저�
 ## Step 1: Plan v1 설계
 
 ```
-Agent(subagent_type="oh-my-claudecode:planner", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   <- 역할 프롬프트: planner
 ```
 
 **프롬프트에 포함할 것**:
 - `clarify-result.md` 파일 경로
 - 지시: "clarify-result.md를 읽고, 목표/이유/성공기준/제약을 모두 반영한 실행 계획을 설계하라"
-- 지시: "계획을 `.omc/plans/{task-slug}/plan-v1.md`에 저장하라"
+- 지시: "계획을 `.claude/plans/{task-slug}/plan-v1.md`에 저장하라"
 - 지시: "각 Step에 산출물과 수락 기준 명시. Step 수 제한 없음 -- Core >= 1이 유일한 구조 제약."
 - 지시: **"계획의 첫 번째 행위로, 이 작업의 핵심 난이도를 식별하라."**
 
@@ -181,14 +195,14 @@ Agent(subagent_type="oh-my-claudecode:planner", model="opus")
     산출물에서 도메인 로직을 삭제했을 때 남는 것이 있으면 -> 2개 Step으로 분리.
   **Core 태그가 0개이면 계획이 불완전하다. 반드시 1개 이상의 Core Step을 포함하라.**"
 
-**산출물**: `.omc/plans/{task-slug}/plan-v1.md`
+**산출물**: `.claude/plans/{task-slug}/plan-v1.md`
 
 ---
 
 ## Step 2: Validation v1 생성
 
 ```
-Agent(subagent_type="oh-my-claudecode:critic", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   <- 역할 프롬프트: critic
 ```
 
 **프롬프트에 포함할 것**:
@@ -210,7 +224,7 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
 - 지시: "모호한 표현(충분히, 적절히, 잘) 사용 금지. 임계값을 명시하라"
 - 지시: "clarify 결과와 Plan v1에서 암묵적으로 가정하고 있는 전제를 식별하라. 식별된 가정 중 검증이 필요한 것은 검증 기준에 반영하라."
 
-Critic은 Read-only이므로, **결과를 받은 후 오케스트레이터가** `.omc/plans/{task-slug}/validation-v1.md`**에 저장**한다.
+Critic은 Read-only이므로, **결과를 받은 후 오케스트레이터가** `.claude/plans/{task-slug}/validation-v1.md`**에 저장**한다.
 
 **산출물 포맷**:
 ```markdown
@@ -246,7 +260,7 @@ Critic은 Read-only이므로, **결과를 받은 후 오케스트레이터가** 
 ## Step 3: 메타 검증으로 Validation v1 평가
 
 ```
-Agent(subagent_type="oh-my-claudecode:architect", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   <- 역할 프롬프트: architect
 ```
 
 **이 Step에서 architect는 분석만 수행한다. Validation v2를 직접 작성하지 않는다.**
@@ -259,7 +273,7 @@ Agent(subagent_type="oh-my-claudecode:architect", model="opus")
 - 지시: "fail 항목에 대해 구체적 개선 방향을 제시하라"
 - 지시: "메타 항목 2-2(평가자간 일치), 2-3(반복 안정성), 3-1~3-3(합성 계획 필요)은 논리적 추론으로 판정하라. 실제 에이전트 스폰이나 합성 계획 생성은 하지 않는다."
 
-결과를 받은 후 오케스트레이터가 `.omc/plans/{task-slug}/meta-evaluation.md`에 저장한다.
+결과를 받은 후 오케스트레이터가 `.claude/plans/{task-slug}/meta-evaluation.md`에 저장한다.
 
 ### 메타 Validation Set (17개 -- SKILL에 하드코딩)
 
@@ -308,7 +322,7 @@ Validation 자체의 품질을 4축으로 평가하는 고정 기준.
 ## Step 4: Validation v2 작성
 
 ```
-Agent(subagent_type="oh-my-claudecode:critic", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   <- 역할 프롬프트: critic
 ```
 
 **프롬프트에 포함할 것**:
@@ -318,7 +332,7 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
 - 지시: "테스트셋은 pass 케이스(2개) + 경계 케이스(1개) + fail 케이스(2개)를 포함하라"
 - 지시: "모호한 표현 사용 금지. 임계값 명시. 경계 판정 규칙 명시."
 
-결과를 받은 후 오케스트레이터가 `.omc/plans/{task-slug}/validation-v2.md`에 저장한다.
+결과를 받은 후 오케스트레이터가 `.claude/plans/{task-slug}/validation-v2.md`에 저장한다.
 
 **산출물 포맷**:
 ```markdown
@@ -361,7 +375,7 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
 ## Step 5: Plan v1을 Validation v2로 리뷰
 
 ```
-Agent(subagent_type="oh-my-claudecode:critic", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   <- 역할 프롬프트: critic
 ```
 
 **프롬프트에 포함할 것**:
@@ -402,7 +416,7 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
     각 항목별 pass/fail 판정 + 근거를 제시하라.
     fail 항목에 대해 구체적 수정 포인트를 제시하라.
 
-결과를 받은 후 오케스트레이터가 `.omc/plans/{task-slug}/plan-v1-review.md`에 저장한다.
+결과를 받은 후 오케스트레이터가 `.claude/plans/{task-slug}/plan-v1-review.md`에 저장한다.
 
 **산출물 포맷**:
 ```markdown
@@ -442,14 +456,14 @@ Agent(subagent_type="oh-my-claudecode:critic", model="opus")
 ## Step 6: Plan v2 작성 (자기 완결적)
 
 ```
-Agent(subagent_type="oh-my-claudecode:planner", model="opus")
+Agent(subagent_type="general-purpose", model="opus")   <- 역할 프롬프트: planner
 ```
 
 **프롬프트에 포함할 것**:
 - `plan-v1.md` + `plan-v1-review.md` + `validation-v2.md` 파일 경로
 - 지시: "Plan v1과 리뷰 결과의 수정 포인트를 읽고, 모든 수정 포인트를 반영한 Plan v2를 작성하라"
 - 지시: "Validation v2의 15개 항목을 의식하며 각 항목을 통과할 수 있도록 설계하라"
-- 지시: "Plan v2를 `.omc/plans/{task-slug}/plan-v2.md`에 저장하라"
+- 지시: "Plan v2를 `.claude/plans/{task-slug}/plan-v2.md`에 저장하라"
 - 지시: "v1 대비 변경 사항을 Changelog 섹션에 명시하라"
 - 지시: "Plan의 마지막 Step에 검증 절차를 포함하라: validation-v2.md의 15개 항목으로 자체 체크"
 
@@ -470,9 +484,9 @@ Plan v2는 다른 LLM이 이 파일만 읽고 단독 실행할 수 있어야 한
 **(c) 외부 파일 참조 금지**:
 - Plan v2는 외부 파일 참조 없이 단독으로 실행 가능해야 한다.
 - clarify-result.md, validation-v2.md 등의 내용은 Plan v2 안에 내장하되, 해당 파일 경로를 참조하지 마라.
-- 로컬 파일 경로(~/.claude/, .omc/ 등)를 실행 지시에 포함하지 마라.
+- 로컬 파일 경로(~/.claude/, .claude/plans/ 등)를 실행 지시에 포함하지 마라.
 
-**산출물**: `.omc/plans/{task-slug}/plan-v2.md`
+**산출물**: `.claude/plans/{task-slug}/plan-v2.md`
 
 ---
 
@@ -488,12 +502,14 @@ Plan v2는 다른 LLM이 이 파일만 읽고 단독 실행할 수 있어야 한
 | 5 | critic (opus) | Plan v1 리뷰 | 오케스트레이터가 저장 |
 | 6 | planner (opus) | Plan v2 작성 (자기 완결적) | 직접 저장 |
 
+> 표의 에이전트는 모두 **역할 이름**이다 — 실제 실행은 상단 '에이전트 치환 규칙' 섹션대로 `general-purpose` + 역할 프롬프트로 한다.
+
 ---
 
 ## 상태 관리
 
 ```
-.omc/plans/{task-slug}/
+.claude/plans/{task-slug}/
 ├── clarify-result.md        <- Step 0
 ├── plan-v1.md               <- Step 1
 ├── validation-v1.md         <- Step 2
@@ -540,8 +556,8 @@ Step 6 완료 후 스킬을 종료하며, 아래 포맷으로 종료 보고를 �
 스킬 완료: validated-plan-only
 ═══════════════════════════════════
 
-(a) plan-v2.md 경로: .omc/plans/{task-slug}/plan-v2.md
-(b) validation-v2.md 경로: .omc/plans/{task-slug}/validation-v2.md
+(a) plan-v2.md 경로: .claude/plans/{task-slug}/plan-v2.md
+(b) validation-v2.md 경로: .claude/plans/{task-slug}/validation-v2.md
 (c) 요약: {1-2줄 핵심 결과}
 (d) LLM 전달용 프롬프트:
 
