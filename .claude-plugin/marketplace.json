@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Day1 B2B 본부에서 사용하는 Claude Code 스킬 모음",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "plugins": [
     {
@@ -37,6 +37,19 @@
       "strict": false,
       "skills": [
         "./skills/development-harness"
+      ]
+    },
+    {
+      "name": "html-edu-suite",
+      "description": ".md를 standalone HTML 학습자료로 만드는 교수설계 스위트 — html-explain(읽고 이해형) · html-coach(직접 수행·전이형 교안: b-1 판단형/b-2 절차형, T1×4+T2×7 학습 아키텍처 계약) · html-core(공유 생산엔진: TDS 비주얼·생성공정·검증 게이트) · learning-audit(페르소나 진단, read-only) · learning-revise(P0 수술 보강). audit⇄revise 루프로 저자≠검수 분리. 순정 Claude Code만으로 동작 — OMC 불필요",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/html-explain",
+        "./skills/html-coach",
+        "./skills/html-core",
+        "./skills/learning-audit",
+        "./skills/learning-revise"
       ]
     }
   ]

@@ -11,6 +11,7 @@ Claude Code 세션에서:
 /plugin install validated-plan@day1-b2b-sgh-skills
 /plugin install srt-qa-pipeline@day1-b2b-sgh-skills
 /plugin install development-harness@day1-b2b-sgh-skills
+/plugin install html-edu-suite@day1-b2b-sgh-skills
 ```
 
 로컬 경로로 테스트 시:
@@ -108,10 +109,34 @@ Claude Code 세션에서:
 
 **기존 로컬 스킬 충돌 시**: `~/.claude/skills/srt-preprocess`·`subtitle-glossary`·`srt-qa-pipeline`을 이미 직접 설치해 두었다면, 플러그인 설치 전에 백업 후 제거 권장. 이름 경합 시 Claude Code 기본 해석에 따라 우선순위가 불안정할 수 있음.
 
+### html-edu-suite
+
+`.md` 문서를 **standalone HTML 학습자료**(외부 의존성 0, `file://`로 열림, 토스 디자인 비주얼)로 만드는 교수설계 스위트. 단순 변환이 아니라 학습 아키텍처 계약을 강제한다.
+
+포함 스킬 (5개가 한 세트 — 함께 설치됨):
+
+- `html-explain` — 읽고 **이해**시키는 문서용 (리서치·리포트·정책·개념 설명). C1~C16 이해 규칙
+- `html-coach` — 학습자가 직접 **수행·전이**하는 교안용. 두 갈래: b-2 절차형(설치·CLI 지휘·빌더 실습 — T1×4+T2×7 계약: 전체과제 사다리·이중 졸업 게이트·반증가능 함정·비계 페이드 A→D·개념 깊이 다이얼 등) / b-1 판단형(정답 없는 의사결정 훈련 — ShadowBox·전문가 분포 대조)
+- `html-core` — 두 스킬이 공유하는 생산엔진 (INTERNAL, 직접 호출 안 함)
+- `learning-audit` — 만든 교안을 순진한 학습자 페르소나로 **진단** (read-only)
+- `learning-revise` — 진단 리포트를 받아 P0부터 **수술 보강** (audit⇄revise 루프, 최대 3사이클)
+
+트리거 예시:
+
+- "이 md 시각화해줘", "리서치 html로" → html-explain
+- "교안 html", "튜토리얼 html", "따라하기 html" → html-coach
+- "교안 진단해줘", "이탈 지점 분석" → learning-audit
+- "진단 결과 반영해서 보강" → learning-revise
+
+**선택 의존**: `humanize-korean` 스킬이 설치돼 있으면 이중 윤문 패스가 돌고, 없으면 번역투 스모크 검사로 자동 강등된다(동작에는 지장 없음). 런타임 검증은 Preview MCP가 있으면 사용, 없으면 브라우저로 수동 확인.
+
+**기존 로컬 스킬 충돌 시**: `~/.claude/skills/`에 같은 이름(html-coach 등)을 직접 설치해 두었다면 플러그인 설치 전에 백업 후 제거 권장.
+
 ## 의존성
 
 - **validated-plan / development-harness**: 순정 Claude Code만으로 동작 — **OMC 불필요** (v0.3.0부터). 서브에이전트 위임은 내장 `general-purpose` 에이전트 + 스킬에 내장된 역할 프롬프트(planner/critic/architect/executor)로 실행된다. development-harness의 Level 3만 validated-plan 플러그인이 필요.
 - **srt-qa-pipeline**: Python 3.10+ · Node.js 16+ 필요. OMC 의존성 없음
+- **html-edu-suite**: 순정 Claude Code만으로 동작 — **OMC 불필요**. `humanize-korean`(선택, 없으면 자동 강등) · Preview MCP(선택, 없으면 수동 확인). 검증 스크립트에 Node.js 권장
 
 ## 디렉터리 구조
 
@@ -131,10 +156,15 @@ day1-b2b-sgh-skills/
     │       └── examples.md
     ├── srt-preprocess/SKILL.md
     ├── subtitle-glossary/SKILL.md
-    └── srt-qa-pipeline/
-        ├── SKILL.md
-        └── scripts/
-            └── apply_glossary_to_srt.py
+    ├── srt-qa-pipeline/
+    │   ├── SKILL.md
+    │   └── scripts/
+    │       └── apply_glossary_to_srt.py
+    ├── html-explain/       # SKILL.md + references/ (expository-rules)
+    ├── html-coach/         # SKILL.md + references/ (learning·judgment-architecture 외 4종)
+    ├── html-core/          # SKILL.md + references/ (revision-contract·pagination·visual-translation)
+    ├── learning-audit/     # SKILL.md + references/ (persona-grid·output-schema·friction-taxonomy)
+    └── learning-revise/    # SKILL.md + references/ (prescription-recipes)
 ```
 
 ## 스킬 추가 방법
@@ -146,6 +176,7 @@ day1-b2b-sgh-skills/
 
 ## 릴리스 이력
 
+- **v0.4.0** (2026-07-03) — `html-edu-suite` 플러그인 신규 추가 (스킬 5개: html-explain·html-coach·html-core·learning-audit·learning-revise). 교수설계 학습 아키텍처(T1×4+T2×7)·audit⇄revise 검증 루프 포함. 이식성 처리: 절대경로 제거, humanize-korean 미설치 시 자동 강등
 - **v0.3.0** (2026-07-03) — `development-harness` 플러그인 신규 추가 (R1~R6 sizing · Level 0~3 라우팅 · v2.1 룰북). `validated-plan`/`validated-plan-only` 탈OMC — 서브에이전트를 내장 `general-purpose` + 역할 프롬프트로 치환, 순정 Claude Code만으로 동작. ⚠ 아티팩트 경로 변경: `.omc/plans/` → `.claude/plans/`
 - **v0.2.0** (2026-04-14) — `srt-qa-pipeline` 플러그인 신규 추가 (스킬 3개 + Python 번들 스크립트)
 - **v0.1.0** — 초기 릴리스 (`validated-plan`)
