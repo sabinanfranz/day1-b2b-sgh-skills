@@ -132,6 +132,17 @@ Claude Code 세션에서:
 
 **기존 로컬 스킬 충돌 시**: `~/.claude/skills/`에 같은 이름(html-coach 등)을 직접 설치해 두었다면 플러그인 설치 전에 백업 후 제거 권장.
 
+## 온보딩 · 학습 자료
+
+`development-harness`·`validated-plan`을 처음 접하는 팀원을 위한 학습 자료를 [`docs/`](docs/)에 두었다. 스킬을 설치·실행하기 전에 "무엇을 하는 도구이고 언제 쓰는가"를 먼저 잡는 용도 — 집 수리·인테리어 공사 비유로 설명한다.
+
+- [docs/development-harness-정리.html](docs/development-harness-정리.html) — development-harness 시각 학습본 (용어집·검색·다크모드·FAQ·자가진단 등 인터랙션, 외부 의존성 0인 standalone HTML)
+- [docs/development-harness-정리.md](docs/development-harness-정리.md) — 위 HTML의 Markdown 원본
+- [docs/validated-plan-정리.html](docs/validated-plan-정리.html) — validated-plan 소개·학습본
+
+standalone HTML이라 브라우저로 바로 열면 된다. 자세한 안내는 [docs/README.md](docs/README.md).
+학습 자료는 **소개용 요약**이며, 강제되는 전체 규칙은 `skills/development-harness/`의 정본을 따른다.
+
 ## 의존성
 
 - **validated-plan / development-harness**: 순정 Claude Code만으로 동작 — **OMC 불필요** (v0.3.0부터). 서브에이전트 위임은 내장 `general-purpose` 에이전트 + 스킬에 내장된 역할 프롬프트(planner/critic/architect/executor)로 실행된다. development-harness의 Level 3만 validated-plan 플러그인이 필요.
@@ -145,6 +156,7 @@ day1-b2b-sgh-skills/
 ├── .claude-plugin/
 │   └── marketplace.json
 ├── README.md
+├── docs/                   # 온보딩·학습 자료 (development-harness/validated-plan 소개 md·html)
 └── skills/
     ├── validated-plan/SKILL.md
     ├── validated-plan-only/SKILL.md
@@ -176,6 +188,7 @@ day1-b2b-sgh-skills/
 
 ## 릴리스 이력
 
+- **v0.4.1** (2026-07-05) — `docs/` 온보딩·학습 자료 추가 (development-harness 정리 md·html, validated-plan 정리 html). 스킬 동작 변경 없음 — 문서 전용
 - **v0.4.0** (2026-07-03) — `html-edu-suite` 플러그인 신규 추가 (스킬 5개: html-explain·html-coach·html-core·learning-audit·learning-revise). 교수설계 학습 아키텍처(T1×4+T2×7)·audit⇄revise 검증 루프 포함. 이식성 처리: 절대경로 제거, humanize-korean 미설치 시 자동 강등
 - **v0.3.0** (2026-07-03) — `development-harness` 플러그인 신규 추가 (R1~R6 sizing · Level 0~3 라우팅 · v2.1 룰북). `validated-plan`/`validated-plan-only` 탈OMC — 서브에이전트를 내장 `general-purpose` + 역할 프롬프트로 치환, 순정 Claude Code만으로 동작. ⚠ 아티팩트 경로 변경: `.omc/plans/` → `.claude/plans/`
 - **v0.2.0** (2026-04-14) — `srt-qa-pipeline` 플러그인 신규 추가 (스킬 3개 + Python 번들 스크립트)
