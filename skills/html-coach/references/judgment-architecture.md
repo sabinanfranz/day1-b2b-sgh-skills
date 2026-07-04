@@ -114,7 +114,7 @@ b-1에서 케이스 장면(Opening·일화·①의 상황 제시)은 장식이 �
 
 ## 3. 설계 후 — 검증 루프 (우리 도구로 닫는다)
 
-`learning-audit`를 돌려 **b-1 고유의 P0 두 가지**(자기효능감 P0 · 아첨 통과)를 본다 — 페르소나·렌즈 정의는 learning-audit friction-taxonomy 렌즈 F 참조.
+`learning-audit`를 돌려 **b-1 고유의 P0 두 가지**(아첨 통과 · ④ 우회)를 본다 — 페르소나·렌즈 정의는 learning-audit friction-taxonomy 렌즈 F 참조(자기효능감 P0는 b-1 고유가 아니라 렌즈 B/D의 공통 마찰 유형 — 페르소나 워크스루가 커버).
 발견 → `learning-revise`로 보강 → 재-audit. **순수 self-prompt만으론 surface-level로 퇴화**하므로 외부 신호(전문가 거리·함정 반증·간헐 인간 검수)를 반드시 루프에 남긴다.
 
 ## 4. 운영 — 하이브리드 페이딩 (완전 무인 금지)

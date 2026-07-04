@@ -24,11 +24,12 @@ description: 읽어서 '이해'시키는 문서를 시각 학습자료(standalon
 `html-core` SKILL.md의 §0(입력 2개·청중·흐름)을 따른다.
 
 ## Workflow
-1. **공유 생산엔진 적용** — 같은 플러그인의 `../html-core/SKILL.md`를 Read해 §1 TDS 비주얼 · §2 이중 humanize · §3 기본 인터랙션 9개 · §4 기술요구 · §5 생성공정 · §6 검증 · §7 보고를 그대로 따른다.
+1. **공유 생산엔진 적용** — 같은 플러그인의 `../html-core/SKILL.md`를 Read해 §1 TDS 비주얼(+**구조 번역 V1~V6 필수 스캔·페이지네이션 필수 판정** — §1 구조 번역 레이어 블록) · §2 이중 humanize · §3 기본 인터랙션 9개+P · §4 기술요구 · §5 생성공정 · §6 검증 · §7 보고를 그대로 따른다.
 2. **이해형 콘텐츠 규칙 적용** — `references/expository-rules.md`(C1~C10·C14·C16 + C4 매핑표 + C3 예시)를 작성 중 항상 적용.
    - 핵심: 약어 풀어쓰기 · 도메인 용어 인라인 풀이 + Glossary · 외부 사례 3구성 · 추상→일상어 · self-contained 문맥 · 현실 의문 FAQ · 읽기 진입점(Hero/TL;DR/TOC) · 외부 자료 실제 링크.
-3. **검증** — html-core §6 공통 grep 게이트 + expository-rules §self-check + 런타임 Preview. 위반 즉시 수정. 수정 후 재실행 범위는 html-core §6 실패 경로 규칙을 따름.
-4. **보고** — html-core §7 형식 + 이해 규칙 검증 결과.
+3. **검증(verification)** — `html-core/references/verification-set.md`(**VF-01~15 무조건 통과 게이트** — VF-16은 validation 단계에서 audit가 심사) + expository-rules §self-check. 위반 즉시 수정. 수정 후 재실행 범위·루프 캡은 verification-set.md의 실패 경로(단일 정본)를 따름.
+4. **validation 사이클(필수)** — VF PASS 후 **learning-audit(읽기형 모드 — 별도 레인; 티어: 기본 quick, 다페이지·대형 문서는 full)**를 호출해 `learning-audit/references/validation-set-explain.md`(VAL-E) 심사 + 독자 페르소나 워크스루. fail·발견 → **learning-revise**(읽기형 처방: expository-rules 기반) → re-audit. 종료 계약 = 전부 해소 AND 신규 P0=0 AND VAL P0급 fail 0(최대 3사이클, 초과 시 사용자 에스컬레이션).
+5. **보고** — html-core §7 형식(VF 결과표·스캔/페이지네이션 판정 기록·validation 사이클 요약 포함) + 이해 규칙 검증 결과.
 
 ## Related
 - 공유 엔진: `html-core` (INTERNAL)

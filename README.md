@@ -162,8 +162,8 @@ day1-b2b-sgh-skills/
     │       └── apply_glossary_to_srt.py
     ├── html-explain/       # SKILL.md + references/ (expository-rules)
     ├── html-coach/         # SKILL.md + references/ (learning·judgment-architecture 외 4종)
-    ├── html-core/          # SKILL.md + references/ (revision-contract·pagination·visual-translation)
-    ├── learning-audit/     # SKILL.md + references/ (persona-grid·output-schema·friction-taxonomy)
+    ├── html-core/          # SKILL.md + references/ (revision-contract·pagination·visual-translation·verification-set)
+    ├── learning-audit/     # SKILL.md + references/ (persona-grid·output-schema·friction-taxonomy·validation-set-{explain,b2,b1})
     └── learning-revise/    # SKILL.md + references/ (prescription-recipes)
 ```
 
@@ -176,6 +176,7 @@ day1-b2b-sgh-skills/
 
 ## 릴리스 이력
 
+- **v0.5.0** (2026-07-05) — `html-edu-suite` V&V 격상: verification set 신설(`html-core/references/verification-set.md` — VF-01~16 전 산출물 무조건 통과 게이트 + 실패 경로·루프 캡 단일 정본) · pagination·visual-translation 전 산출물 필수화(+P8 페이지 모드 재정의, 기본 인터랙션 9개+P) · validation set 3종 신설(VAL-E·VAL-B2·VAL-B1, learning-audit 소유) · html-explain에도 validation 사이클 의무화(audit 읽기형 모드) · learning-revise 종료 계약 확장(VAL P0급 fail 0) + 마감 humanize 패스. 이식성 처리(절대경로 제거·humanize 자동 강등·`.bak` 제거) 재적용
 - **v0.4.0** (2026-07-03) — `html-edu-suite` 플러그인 신규 추가 (스킬 5개: html-explain·html-coach·html-core·learning-audit·learning-revise). 교수설계 학습 아키텍처(T1×4+T2×7)·audit⇄revise 검증 루프 포함. 이식성 처리: 절대경로 제거, humanize-korean 미설치 시 자동 강등
 - **v0.3.0** (2026-07-03) — `development-harness` 플러그인 신규 추가 (R1~R6 sizing · Level 0~3 라우팅 · v2.1 룰북). `validated-plan`/`validated-plan-only` 탈OMC — 서브에이전트를 내장 `general-purpose` + 역할 프롬프트로 치환, 순정 Claude Code만으로 동작. ⚠ 아티팩트 경로 변경: `.omc/plans/` → `.claude/plans/`
 - **v0.2.0** (2026-04-14) — `srt-qa-pipeline` 플러그인 신규 추가 (스킬 3개 + Python 번들 스크립트)

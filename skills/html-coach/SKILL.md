@@ -37,19 +37,19 @@ description: 학습자가 산출물 '밖에서' 절차를 직접 수행하고 �
 **1-공통 — 기존 산출물의 개정·병합이면(b-1/b-2 무관)** `html-core/references/revision-contract.md`(정본)를 Read — 불가침 존 열거 → grep-before-edit(행번호 스테일) → 전후 지표 대조 → 재포맷 시 verbatim 충실도 감사 → 저자≠검수 → 리뷰 제안도 base 대조. (b-1 불가침 존 예시는 judgment-architecture §7 보조 참조 / b-2의 불가침 존 예: 졸업 게이트 로직·스텝 플레이어·비계 라벨·섹션 id.)
 
 **2. 공유 생산엔진 적용.**
-같은 플러그인의 `../html-core/SKILL.md`를 Read해 TDS 비주얼 · 이중 humanize · 생성공정(다중 페이지 공유 셸) · 기본 인터랙션 · file:// 데이터 · 검증 · 보고를 따른다.
+같은 플러그인의 `../html-core/SKILL.md`를 Read해 TDS 비주얼(+**구조 번역 V1~V6 필수 스캔·페이지네이션 필수 판정**) · 이중 humanize · 생성공정(다중 페이지 공유 셸) · 기본 인터랙션 9개+P · file:// 데이터 · 검증 · 보고를 따른다.
 
 **3. 교안 콘텐츠 규칙 입히기.**
 - `references/instructional-rules.md` — C11(내부 코드 라벨 금지)·C12(도구 화면 실측)·C13(느슨한 정답 기준)·C15(현재 상황→이번 목표)·C14(설치 링크). 필요 시 이해 규칙(html-explain의 expository-rules: 약어·용어·FAQ)도 차용.
 - `references/procedural-interactions.md` — OS 토글·스텝 플레이어·hover 복사·cc-screen(터미널 화면).
 
 **4. 검증 — 루프를 닫는다.**
-- html-core §6 공통 grep(판결-only 플래그 (e)는 **사람이 T1-1s "장면이 결론을 벌었는가"로 판독**) + instructional-rules §self-check + procedural-interactions §self-check(해당 인터랙션 사용 시) + **해당 아키텍처 §self-check**(b-2: `learning-architecture` / b-1: `judgment-architecture` §1-2·T1-1s 포함 + 중규모면 §6 O-라인 + 개정이면 revision-contract R-라인) + 런타임 Preview.
-- **내장 페르소나 통독 = 출하 전 저비용 사전필터(단일 모듈 소형 b-2 한정).** 가장 순진한 솔로 학습자로 2렌즈(마찰/복붙) 통독 — 페르소나 정의·렌즈 상세는 learning-audit 참조. b-1 고유 P0 2종은 friction-taxonomy 렌즈 F. 사전필터 발견은 즉시 반영 → 재검증하고, 인라인 사전필터만 수행한 경우 보고에 **"자기검수 한계 — audit 미실행"** 명시.
-- **승격 규칙**: **b-1이거나 T2 다모듈이면 learning-audit(quick 이상)를 별도 레인(규약: html-core §6)으로 호출**, 발견은 output-schema 리포트(ID 포함)로 learning-revise 레인에 인계. **종료 기준** = learning-revise 종료 계약(전부 해소 AND 신규 P0=0, 사이클 상한) 준수, P1 이하 잔여는 보고에 명시.
+- **verification**: `html-core/references/verification-set.md`(**VF-01~15 무조건 통과 게이트** — VF-16(신호 스캔 적정성)은 validation 단계에서 audit가 심사. 판결-only 플래그 VF-05(구 (e))는 **사람이 T1-1s "장면이 결론을 벌었는가"로 판독**) + instructional-rules §self-check + procedural-interactions §self-check(해당 인터랙션 사용 시) + **해당 아키텍처 §self-check**(b-2: `learning-architecture` / b-1: `judgment-architecture` §1-2·T1-1s 포함 + 중규모면 §6 O-라인 + 개정이면 revision-contract R-라인). 실패 경로·루프 캡은 verification-set.md가 단일 정본.
+- **내장 페르소나 사전필터(축소 역할)**: 저자 레인에서 즉시 고칠 수 있는 기계적 마찰만 잡는 저비용 필터 — 발견 즉시 반영 → 재검증. audit의 대체가 아니다(아래 validation이 항상 돈다).
+- **validation 사이클(전 산출물 필수)**: VF PASS 후 **learning-audit를 별도 레인(규약: html-core §6)으로 호출** — 티어: 단일 모듈 소형 b-2 = quick / b-1 또는 T2 다모듈 = full. audit는 해당 validation set(`learning-audit/references/validation-set-b2.md` 또는 `validation-set-b1.md`) 심사 + 페르소나 워크스루(b-1 고유 P0 2종은 friction-taxonomy 렌즈 F)를 수행, 발견은 output-schema 리포트(ID·VAL 판정표 포함)로 learning-revise 레인에 인계. **종료 기준** = learning-revise 종료 계약(전부 해소 AND 신규 P0=0 AND VAL P0급 fail 0, 최대 3사이클) 준수. **★구조 계약 fail(VAL 표의 ★)은 수술 불가 — 이 스킬로 재생성 라우팅 + 사용자 에스컬레이션.** P1 이하 잔여는 보고에 명시.
 
 **5. 보고.**
-html-core §7 + 적용 아키텍처 계약 충족표(b-2: T1 4개/해당 시 T2 7개 · b-1: T1 + 해당 시 T2 + 중규모면 §6 O-라인) + 적용 분기(b-1/b-2)·스케일 티어 + 검증 경로 결과(사전필터 발견·반영 or audit/revise 레인 요약 + P1 이하 잔여).
+html-core §7(VF 결과표·스캔/페이지네이션 판정 기록·validation 사이클 요약 포함) + 적용 아키텍처 계약 충족표(b-2: T1 4개/해당 시 T2 7개 · b-1: T1 + 해당 시 T2 + 중규모면 §6 O-라인) + 적용 분기(b-1/b-2)·스케일 티어 + audit/revise 레인 요약(VAL 판정표 + P1 이하 잔여).
 
 ## When NOT to Use
 - 읽어서 이해만 시키면 되는 설명·리서치·리포트형 → **html-explain**
