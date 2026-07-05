@@ -132,6 +132,17 @@ Claude Code 세션에서:
 
 **기존 로컬 스킬 충돌 시**: `~/.claude/skills/`에 같은 이름(html-coach 등)을 직접 설치해 두었다면 플러그인 설치 전에 백업 후 제거 권장.
 
+## 온보딩 · 학습 자료
+
+`development-harness`·`validated-plan`을 처음 접하는 팀원을 위한 학습 자료를 [`docs/`](docs/)에 두었다. 스킬을 설치·실행하기 전에 "무엇을 하는 도구이고 언제 쓰는가", 그리고 "왜 이렇게 만들었나"를 먼저 잡는 용도 — 집 수리·인테리어 공사 비유로 설명한다.
+
+- [docs/development-harness-정리.html](docs/development-harness-정리.html) — development-harness 시각 학습본 (용어집·검색·다크모드·FAQ·자가진단 등 인터랙션, 외부 의존성 0인 standalone HTML)
+- [docs/validated-plan-정리.html](docs/validated-plan-정리.html) — validated-plan 소개·학습본 (Level 3 실행 커널)
+- [docs/PHILOSOPHY.html](docs/PHILOSOPHY.html) — 설계 철학: 다섯 가지 믿음 + 재귀적·모듈적 작업 구조 (`.md` 원본 동봉)
+
+standalone HTML이라 브라우저로 바로 열면 된다. 자세한 안내·읽는 순서는 [docs/README.md](docs/README.md).
+학습 자료는 **소개용 요약**이며, 강제되는 전체 규칙은 `skills/development-harness/`의 정본을 따른다.
+
 ## 의존성
 
 - **validated-plan / development-harness**: 순정 Claude Code만으로 동작 — **OMC 불필요** (v0.3.0부터). 서브에이전트 위임은 내장 `general-purpose` 에이전트 + 스킬에 내장된 역할 프롬프트(planner/critic/architect/executor)로 실행된다. development-harness의 Level 3만 validated-plan 플러그인이 필요.
@@ -145,6 +156,7 @@ day1-b2b-sgh-skills/
 ├── .claude-plugin/
 │   └── marketplace.json
 ├── README.md
+├── docs/                   # 온보딩·학습 자료 (development-harness/validated-plan 소개·철학 md·html)
 └── skills/
     ├── validated-plan/SKILL.md
     ├── validated-plan-only/SKILL.md
@@ -176,6 +188,7 @@ day1-b2b-sgh-skills/
 
 ## 릴리스 이력
 
+- **v0.5.1** (2026-07-06) — `docs/` 온보딩·학습 자료 추가 (development-harness 정리 md·html, validated-plan 정리 html, 설계 철학 PHILOSOPHY md·html). 스킬 동작 변경 없음 — 문서 전용
 - **v0.5.0** (2026-07-05) — `html-edu-suite` V&V 격상: verification set 신설(`html-core/references/verification-set.md` — VF-01~16 전 산출물 무조건 통과 게이트 + 실패 경로·루프 캡 단일 정본) · pagination·visual-translation 전 산출물 필수화(+P8 페이지 모드 재정의, 기본 인터랙션 9개+P) · validation set 3종 신설(VAL-E·VAL-B2·VAL-B1, learning-audit 소유) · html-explain에도 validation 사이클 의무화(audit 읽기형 모드) · learning-revise 종료 계약 확장(VAL P0급 fail 0) + 마감 humanize 패스. 이식성 처리(절대경로 제거·humanize 자동 강등·`.bak` 제거) 재적용
 - **v0.4.0** (2026-07-03) — `html-edu-suite` 플러그인 신규 추가 (스킬 5개: html-explain·html-coach·html-core·learning-audit·learning-revise). 교수설계 학습 아키텍처(T1×4+T2×7)·audit⇄revise 검증 루프 포함. 이식성 처리: 절대경로 제거, humanize-korean 미설치 시 자동 강등
 - **v0.3.0** (2026-07-03) — `development-harness` 플러그인 신규 추가 (R1~R6 sizing · Level 0~3 라우팅 · v2.1 룰북). `validated-plan`/`validated-plan-only` 탈OMC — 서브에이전트를 내장 `general-purpose` + 역할 프롬프트로 치환, 순정 Claude Code만으로 동작. ⚠ 아티팩트 경로 변경: `.omc/plans/` → `.claude/plans/`

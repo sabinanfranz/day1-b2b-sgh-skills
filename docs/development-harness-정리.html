@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>development-harness 스킬 정리 — 작업을 굴리는 관제탑</title>
+<style>
+:root{
+  --toss-blue:#3182F6; --toss-blue-dark:#1B64DA; --toss-blue-bg:#E8F3FF;
+  --bg:#FFFFFF; --surface:#F2F4F6; --bg-elevated:#FFFFFF;
+  --text-strong:#191F28; --text:#333D4B; --text-weak:#6B7684; --text-disabled:#8B95A1;
+  --border:#E5E8EB; --success:#15803D; --warning:#F59E0B; --danger:#F04452;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
+  --r-sm:8px; --r-md:12px; --r-card:20px; --r-pill:999px;
+  --shadow-card:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.04);
+  --ease:cubic-bezier(.25,.46,.45,.94);
+  --maxw:800px;
+}
+[data-theme="dark"]{
+  --toss-blue:#4593FC; --toss-blue-dark:#3182F6; --toss-blue-bg:#1A2733;
+  --bg:#17171C; --surface:#202027; --bg-elevated:#26262C;
+  --text-strong:#F2F4F6; --text:#D1D6DB; --text-weak:#8B95A1; --text-disabled:#6B7684;
+  --border:#2E2E36; --success:#4ADE80; --warning:#FBBF24; --danger:#F87171;
+  --shadow-card:0 1px 3px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.2);
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,sans-serif;
+  font-size:16px; line-height:1.7; letter-spacing:-0.01em; word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+  transition:background .3s var(--ease), color .3s var(--ease);
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important; scroll-behavior:auto!important;}}
+
+/* progress bar */
+#progress-bar{position:fixed; top:0; left:0; height:3px; width:0; background:var(--toss-blue); z-index:200; transition:width .1s linear;}
+
+/* top bar */
+#topbar{position:fixed; top:0; left:0; right:0; height:56px; background:var(--bg-elevated); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:var(--s3); padding:0 var(--s4); z-index:150;}
+#topbar .brand{font-weight:700; color:var(--text-strong); font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+#topbar .spacer{flex:1;}
+.icon-btn{background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:var(--r-sm); padding:6px 10px; font-size:13px; cursor:pointer; white-space:nowrap; transition:background .2s var(--ease), transform .2s var(--ease);}
+.icon-btn:hover{background:var(--toss-blue-bg); transform:translateY(-1px);}
+#search-input{background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:var(--r-pill); padding:7px 14px; font-size:13px; width:150px; transition:width .2s var(--ease), border-color .2s var(--ease); font-family:inherit;}
+#search-input:focus{outline:none; border-color:var(--toss-blue); width:200px;}
+@media(max-width:600px){#search-input{width:90px;} #search-input:focus{width:120px;} #topbar .brand{font-size:13px;}}
+
+/* layout */
+.layout{display:flex; gap:var(--s6); max-width:1120px; margin:0 auto; padding:0 var(--s4);}
+#toc{position:sticky; top:72px; align-self:flex-start; width:220px; max-height:calc(100vh - 96px); overflow-y:auto; padding:var(--s4) 0; flex-shrink:0;}
+#toc h4{font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-weak); margin:0 0 var(--s3);}
+#toc a{display:block; color:var(--text-weak); text-decoration:none; font-size:13.5px; padding:6px var(--s3); border-radius:var(--r-sm); border-left:2px solid transparent; transition:color .2s var(--ease), background .2s var(--ease);}
+#toc a:hover{color:var(--text-strong); background:var(--surface);}
+#toc a.active{color:var(--toss-blue); border-left-color:var(--toss-blue); font-weight:600;}
+@media(max-width:960px){#toc{display:none;}}
+
+main{flex:1; min-width:0; max-width:var(--maxw); margin:0 auto; padding:var(--s7) 0 var(--s9);}
+
+/* headings */
+h1{font-size:clamp(28px,5vw,44px); font-weight:700; line-height:1.3; letter-spacing:-0.02em; color:var(--text-strong); margin:0 0 var(--s4);}
+section>h2{font-size:clamp(24px,3.5vw,30px); font-weight:700; line-height:1.35; color:var(--text-strong); margin:0 0 var(--s4); scroll-margin-top:72px;}
+h3{font-size:20px; font-weight:600; color:var(--text-strong); margin:var(--s6) 0 var(--s3);}
+h4{font-size:16px; font-weight:600; color:var(--text-strong);}
+p{margin:0 0 var(--s4);}
+a{color:var(--toss-blue); text-decoration:none;}
+a:hover{text-decoration:underline;}
+strong{color:var(--text-strong); font-weight:600;}
+section{margin-bottom:var(--s8); scroll-margin-top:72px;}
+.sec-num{display:inline-block; font-size:13px; font-weight:700; color:var(--toss-blue); background:var(--toss-blue-bg); border-radius:var(--r-pill); padding:2px 12px; margin-bottom:var(--s3);}
+.lead{font-size:18px; color:var(--text); margin-bottom:var(--s5);}
+
+/* cards */
+.card{background:var(--surface); border-radius:var(--r-card); padding:var(--s5); box-shadow:var(--shadow-card); margin:var(--s4) 0;}
+
+/* hero */
+.hero{padding:var(--s6) 0 var(--s5);}
+.hero .kicker{color:var(--toss-blue); font-weight:700; font-size:14px; letter-spacing:.02em; margin-bottom:var(--s3);}
+.hero .concl{font-size:clamp(20px,3vw,26px); line-height:1.5; color:var(--text-strong); font-weight:600; margin:var(--s4) 0 var(--s6);}
+.metrics{display:grid; grid-template-columns:repeat(4,1fr); gap:var(--s3);}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,1fr);}}
+.metric{background:var(--surface); border-radius:var(--r-card); padding:var(--s5) var(--s4); text-align:center; box-shadow:var(--shadow-card);}
+.metric .num{font-size:clamp(32px,6vw,40px); font-weight:700; color:var(--toss-blue); font-variant-numeric:tabular-nums; line-height:1;}
+.metric .lbl{font-size:13px; color:var(--text-weak); margin-top:var(--s2); line-height:1.4;}
+
+/* tldr */
+.tldr{background:var(--toss-blue-bg); border-radius:var(--r-card); padding:var(--s5) var(--s5) var(--s4); margin:var(--s5) 0 var(--s6);}
+.tldr h2{font-size:18px; margin:0 0 var(--s3); color:var(--text-strong); display:flex; align-items:center; gap:var(--s2);}
+.tldr ol{margin:0; padding-left:var(--s5);}
+.tldr li{margin-bottom:var(--s2);}
+
+/* first-visitor guide */
+.guide{border:1px dashed var(--border); border-radius:var(--r-card); padding:var(--s4) var(--s5); margin:var(--s5) 0; background:var(--bg-elevated); font-size:14.5px; color:var(--text-weak);}
+.guide strong{color:var(--text);}
+
+/* home callout */
+.home-callout{background:var(--toss-blue-bg); border-radius:var(--r-card); padding:var(--s5); margin:var(--s5) 0; position:relative;}
+.home-callout .hc-head{display:flex; align-items:center; gap:var(--s2); font-weight:700; color:var(--toss-blue-dark); font-size:15px; margin-bottom:var(--s3);}
+.home-callout .hc-icon{font-size:20px;}
+.home-callout p{margin:0; color:var(--text);}
+.home-callout .eg{display:block; margin-top:var(--s3); padding-top:var(--s3); border-top:1px solid rgba(49,130,246,.15); font-size:14px; color:var(--text-weak);}
+.home-callout .eg b{color:var(--toss-blue-dark);}
+
+/* note / warn callouts */
+.note{border-left:3px solid var(--toss-blue); background:var(--surface); border-radius:0 var(--r-md) var(--r-md) 0; padding:var(--s3) var(--s4); margin:var(--s4) 0; font-size:15px;}
+.warn{border-left:3px solid var(--warning); background:var(--surface); border-radius:0 var(--r-md) var(--r-md) 0; padding:var(--s3) var(--s4); margin:var(--s4) 0; font-size:15px;}
+.warn strong{color:var(--warning);}
+
+/* tables */
+.table-wrap{overflow-x:auto; margin:var(--s4) 0; border-radius:var(--r-md);}
+table{border-collapse:collapse; width:100%; font-size:14.5px; background:var(--bg-elevated); border-radius:var(--r-md); overflow:hidden;}
+th,td{text-align:left; padding:var(--s3) var(--s4); border-bottom:1px solid var(--border); vertical-align:top;}
+th{background:var(--surface); color:var(--text-strong); font-weight:600; font-size:13.5px; white-space:nowrap;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--toss-blue-bg);}
+td .lvl{font-weight:700; color:var(--toss-blue);}
+.upmark{color:var(--danger); font-weight:700;}
+
+/* glossary term inline */
+.term{color:var(--toss-blue); border-bottom:1px dashed var(--toss-blue); cursor:help; font-weight:500;}
+
+/* tooltip cells */
+[data-tip]{position:relative; cursor:help;}
+.tip-pop{position:fixed; z-index:300; background:var(--text-strong); color:var(--bg); padding:8px 12px; border-radius:var(--r-sm); font-size:13px; max-width:280px; line-height:1.5; box-shadow:var(--shadow-card); pointer-events:none; opacity:0; transition:opacity .15s var(--ease);}
+.tip-pop.show{opacity:1;}
+
+/* diagram flow */
+.flow{display:flex; flex-direction:column; align-items:center; gap:0; margin:var(--s5) 0;}
+.flow-node{background:var(--bg-elevated); border:1.5px solid var(--border); border-radius:var(--r-md); padding:var(--s3) var(--s4); text-align:center; max-width:520px; width:100%; box-shadow:var(--shadow-card);}
+.flow-node .fn-title{font-weight:600; color:var(--text-strong); font-size:15px;}
+.flow-node .fn-sub{font-size:13px; color:var(--text-weak); margin-top:2px;}
+.flow-node.accent{border-color:var(--toss-blue); background:var(--toss-blue-bg);}
+.flow-arrow{color:var(--text-disabled); font-size:20px; line-height:1; padding:var(--s2) 0;}
+.flow-arrow .al{font-size:12px; color:var(--text-weak); display:block; text-align:center;}
+.flow-branch{display:flex; gap:var(--s3); flex-wrap:wrap; justify-content:center; max-width:560px; width:100%;}
+.flow-branch .flow-node{flex:1; min-width:110px;}
+.flow-loop{border-color:var(--warning)!important; background:var(--surface);}
+.flow-loop .fn-title{color:var(--warning);}
+
+/* object model chips */
+.objmodel{display:flex; align-items:center; gap:var(--s2); flex-wrap:wrap; margin:var(--s4) 0; justify-content:center;}
+.obj-chip{background:var(--toss-blue-bg); color:var(--toss-blue-dark); border-radius:var(--r-pill); padding:8px 18px; font-weight:600; font-size:14px;}
+.obj-sep{color:var(--text-disabled); font-size:18px;}
+.obj-chip.opt{background:var(--surface); color:var(--text-weak); border:1px dashed var(--border);}
+
+/* lifecycle chips */
+.lifecycle{display:flex; align-items:center; gap:var(--s2); flex-wrap:wrap; margin:var(--s4) 0;}
+.lc-chip{background:var(--surface); border:1px solid var(--border); border-radius:var(--r-pill); padding:6px 14px; font-size:13.5px; color:var(--text); font-weight:500;}
+.lc-chip.blocked{border-color:var(--warning); color:var(--warning);}
+.lc-chip.done{border-color:var(--success); color:var(--success); font-weight:600;}
+.lc-arr{color:var(--text-disabled);}
+
+/* level cards row */
+.lvl-row{display:grid; grid-template-columns:repeat(4,1fr); gap:var(--s3); margin:var(--s4) 0;}
+@media(max-width:720px){.lvl-row{grid-template-columns:repeat(2,1fr);}}
+.lvl-card{background:var(--bg-elevated); border:1.5px solid var(--border); border-radius:var(--r-md); padding:var(--s4); text-align:center; box-shadow:var(--shadow-card);}
+.lvl-card .lc-lv{font-size:22px; font-weight:700; color:var(--toss-blue);}
+.lvl-card .lc-name{font-size:13px; font-weight:600; color:var(--text-strong); margin:2px 0;}
+.lvl-card .lc-axis{font-size:12px; color:var(--text-weak);}
+
+/* glossary modal */
+.modal-back{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:400; display:none; align-items:flex-start; justify-content:center; padding:var(--s7) var(--s4);}
+.modal-back.show{display:flex;}
+.modal{background:var(--bg-elevated); border-radius:var(--r-card); max-width:640px; width:100%; max-height:80vh; overflow-y:auto; box-shadow:var(--shadow-card); padding:var(--s5);}
+.modal h3{margin-top:0;}
+.modal .close{float:right; background:var(--surface); border:none; border-radius:var(--r-sm); width:32px; height:32px; font-size:18px; cursor:pointer; color:var(--text);}
+.gloss-search{width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); color:var(--text); font-size:14px; margin-bottom:var(--s4); font-family:inherit;}
+.gloss-search:focus{outline:none; border-color:var(--toss-blue);}
+.gloss-item{padding:var(--s3) 0; border-bottom:1px solid var(--border);}
+.gloss-item:last-child{border-bottom:none;}
+.gloss-item .gt{font-weight:700; color:var(--text-strong);}
+.gloss-item .gt .en{font-weight:400; color:var(--text-weak); font-size:13px; margin-left:6px;}
+.gloss-item .gd{font-size:14px; color:var(--text); margin-top:2px;}
+
+/* FAQ accordion */
+.faq-item{border-bottom:1px solid var(--border);}
+.faq-q{width:100%; text-align:left; background:none; border:none; padding:var(--s4) 0; font-size:16px; font-weight:600; color:var(--text-strong); cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:var(--s3); font-family:inherit;}
+.faq-q .chev{color:var(--toss-blue); transition:transform .2s var(--ease); flex-shrink:0;}
+.faq-q[aria-expanded="true"] .chev{transform:rotate(180deg);}
+.faq-a{max-height:0; overflow:hidden; transition:max-height .3s var(--ease); font-size:15px; color:var(--text);}
+.faq-a .faq-a-inner{padding:0 0 var(--s4);}
+
+/* self-diagnosis */
+.diag{background:var(--surface); border-radius:var(--r-card); padding:var(--s5); margin:var(--s4) 0;}
+.diag label{display:flex; align-items:flex-start; gap:var(--s3); padding:var(--s3) 0; cursor:pointer; font-size:15px; border-bottom:1px solid var(--border);}
+.diag label:last-of-type{border-bottom:none;}
+.diag input[type=checkbox]{width:20px; height:20px; margin-top:2px; accent-color:var(--toss-blue); flex-shrink:0;}
+.diag-result{margin-top:var(--s4); padding:var(--s4); border-radius:var(--r-md); background:var(--bg-elevated); font-size:15px; display:none;}
+.diag-result.show{display:block;}
+.diag-result .grade{font-size:20px; font-weight:700;}
+
+/* mapping table footer */
+.map-ok{color:var(--success); font-weight:700;}
+
+/* highlight search */
+.hl{background:var(--warning); color:#191F28; border-radius:3px; padding:0 2px;}
+
+/* v2.1 change badge */
+.v21{display:inline-block; background:var(--toss-blue-bg); color:var(--toss-blue-dark); border-radius:var(--r-pill); padding:0 7px; font-size:11px; font-weight:700; letter-spacing:.02em; vertical-align:middle; margin-left:4px; white-space:nowrap;}
+
+/* toast */
+#toast{position:fixed; bottom:var(--s5); left:50%; transform:translateX(-50%) translateY(20px); background:var(--text-strong); color:var(--bg); padding:12px 20px; border-radius:var(--r-pill); font-size:14px; opacity:0; pointer-events:none; transition:opacity .25s var(--ease), transform .25s var(--ease); z-index:500;}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+footer{border-top:1px solid var(--border); margin-top:var(--s8); padding-top:var(--s5); color:var(--text-weak); font-size:13.5px;}
+.kbd{display:inline-block; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:1px 7px; font-size:12px; font-family:inherit; color:var(--text);}
+</style>
+</head>
+<body>
+<div id="progress-bar"></div>
+
+<div id="topbar">
+  <button class="icon-btn" id="btn-gloss" title="용어집 (G)">📖 용어집</button>
+  <span class="brand">development-harness 정리</span>
+  <span class="spacer"></span>
+  <input id="search-input" type="text" placeholder="🔍 검색 (3자+)" aria-label="본문 검색">
+  <button class="icon-btn" id="btn-bookmark" title="북마크 (B)">🔖</button>
+  <button class="icon-btn" id="btn-theme" title="다크 모드 (T)">🌙</button>
+</div>
+
+<div class="layout">
+  <nav id="toc">
+    <h4>목차</h4>
+    <a href="#hero">개요</a>
+    <a href="#tldr">3분 요약</a>
+    <a href="#s1">1. 작동 흐름</a>
+    <a href="#s2">2. 판단 분기 흐름</a>
+    <a href="#s3">3. 점수→레벨 매핑</a>
+    <a href="#s4">4. R1~R6 매트릭스</a>
+    <a href="#s5">5. 레벨별 필수 증거</a>
+    <a href="#s6">6. Level 0~3 딥다이브</a>
+    <a href="#s7">7. 레벨 오버라이드</a>
+    <a href="#s8">8. 검증 vs 검수</a>
+    <a href="#s9">9. 정합성·핸드오프</a>
+    <a href="#s10">10. 언제 쓰나</a>
+    <a href="#s11">11. v2.0→v2.1 변경 이력</a>
+    <a href="#s12">12. 이식성과 배포</a>
+    <a href="#s13">참조 파일</a>
+    <a href="#diag-sec">자가진단</a>
+    <a href="#faq-sec">FAQ</a>
+    <a href="#map-sec">섹션 매핑</a>
+  </nav>
+
+  <main id="main">
+    <!-- HERO -->
+    <div id="hero" class="hero">
+      <div class="kicker">development-harness 스킬</div>
+      <h1>작업을 굴리는 관제탑</h1>
+      <p class="concl">개발 작업을 “무엇을 만들지”가 아니라 “얼마나 증명하고 다음 사람에게 넘겨줄지” 기준으로 굴리는 관제탑.</p>
+      <div class="metrics">
+        <div class="metric"><div class="num">6</div><div class="lbl">난이도 축 (R1~R6)</div></div>
+        <div class="metric"><div class="num">18</div><div class="lbl">세부 체크 (6축×3)</div></div>
+        <div class="metric"><div class="num">0~3</div><div class="lbl">실행 레벨</div></div>
+        <div class="metric"><div class="num">5</div><div class="lbl">완료 조건</div></div>
+      </div>
+    </div>
+
+    <!-- TLDR -->
+    <div id="tldr" class="tldr">
+      <h2>⚡ 3분 요약</h2>
+      <ol>
+        <li><strong>이건 코드 짜는 스킬이 아니라 작업을 어떻게 굴릴지 정하는 상위 <span class="term" data-term="하네스">하네스</span>다.</strong> 핵심은 네 가지 — ① 작업 단위 식별, ② 난이도 <span class="term" data-term="sizing">sizing</span>(R1~R6), ③ 실행 <span class="term" data-term="Level 0~3">레벨(0~3)</span> 라우팅, ④ 증거·정합성·핸드오프 보존.</li>
+        <li><strong><span class="term" data-term="R1~R6">R1~R6</span> 여섯 축을 0/1점으로 채점(0~6점) → 점수로 기본 레벨이 나온다.</strong> 0개면 L0, 1~2개 L1, 3~4개 L2, 5~6개 L3.</li>
+        <li><strong>레벨 = 코드 난이도가 아니라 “얼마나 증명하고 넘겨줘야 하는가”.</strong> 스키마·API 변경이나 R4·R5(리스크·검수) 체크가 하나라도 걸리면 점수를 무시하고 <span class="term" data-term="강제 상향">강제 상향</span>(최소 L2)되고, L2부터는 “테스트 통과”만으로 완료가 안 된다 — <span class="term" data-term="검증">검증</span>과 <span class="term" data-term="검수">검수</span>가 분리되고 <span class="term" data-term="핸드오프">핸드오프</span>까지 갱신해야 비로소 ‘완료’다.</li>
+      </ol>
+    </div>
+
+    <!-- GUIDE -->
+    <div class="guide">
+      📖 <strong>이 문서 읽는 법.</strong> 각 섹션은 기술 설명이 먼저 나오고, 끝에 <strong>🏠 비개발자가 이해한다면?</strong> 카드로 ‘집 수리·인테리어 공사’ 비유를 붙였어요. 개발 배경이 없다면 🏠 카드부터 훑어도 전체 그림이 잡힙니다. 위쪽 <span class="kbd">📖 용어집</span>(단축키 <span class="kbd">G</span>)에서 낯선 용어를 바로 찾아볼 수 있고, <span class="kbd">🔍</span> 검색·<span class="kbd">🔖</span> 북마크(<span class="kbd">B</span>)·<span class="kbd">🌙</span> 다크 모드(<span class="kbd">T</span>)도 함께 씁니다. 파란 점선 용어는 눌러 뜻을 볼 수 있어요.
+    </div>
+    <div class="guide">
+      🧩 <strong>순정 Claude Code에서 동작합니다</strong> (2026-07-03, v0.3.0). 외부 플러그인(OMC) 없이 내장 기능만으로 굴러가며, 팀 마켓플레이스 플러그인으로도 배포됩니다. 자세한 내용은 <a href="#s12">§12 이식성과 배포</a>.
+    </div>
+
+    <!-- SECTION 1 -->
+    <section id="s1">
+      <span class="sec-num">01</span>
+      <h2>작동 흐름 (Quick Workflow)</h2>
+      <p class="lead">한 작업이 접수부터 인수인계까지 거치는 큰 순서다.</p>
+      <div class="flow">
+        <div class="flow-node"><div class="fn-title">작업 단위 식별</div></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node"><div class="fn-title">기존 계획·문서 읽기</div></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node accent"><div class="fn-title">R1~R6 sizing</div><div class="fn-sub">각 축 0/1 → 0~6점</div></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node"><div class="fn-title">강제 상향 규칙 적용</div></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node accent"><div class="fn-title">Level 0~3 선택</div></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node"><div class="fn-title">실행</div></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node"><div class="fn-title">검증 / 검수 분리</div><div class="fn-sub">verification · validation</div></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node"><div class="fn-title">정합성 기록 → 핸드오프 갱신</div></div>
+      </div>
+      <div class="note">사용자가 <strong>계획만</strong> 요청하면 → decision-complete 계획까지 하고 멈춘다. <strong>실행</strong>을 요청하면 → 막히지 않는 한 선택된 레벨까지 진행한다.</div>
+
+      <h3>작업 단위 객체 모델</h3>
+      <p>큰 덩어리를 점점 작게 쪼갠 계층 구조다. <span class="term" data-term="Initiative/Wave/Scope/Task">Scope는 선택적</span>이라 필요할 때만 낀다.</p>
+      <div class="objmodel">
+        <span class="obj-chip" data-tip="여러 Wave를 포함하는 장기 목표">Initiative</span>
+        <span class="obj-sep">→</span>
+        <span class="obj-chip" data-tip="항상 존재. wave goal + exit gate를 가진 역량 마일스톤">Wave</span>
+        <span class="obj-sep">→</span>
+        <span class="obj-chip opt" data-tip="선택적. 하나의 Wave가 독립 검증 가능한 수직 슬라이스 여럿을 가질 때만">Scope</span>
+        <span class="obj-sep">→</span>
+        <span class="obj-chip" data-tip="Level 0~3 하네스로 라우팅 가능한 실행 단위(수직 슬라이스)">Task</span>
+        <span class="obj-sep">→</span>
+        <span class="obj-chip" data-tip="Task·Scope·Wave 완료를 증명하는 아티팩트·명령 결과">Evidence</span>
+      </div>
+      <ul>
+        <li><strong>Initiative</strong>: 여러 Wave를 포함하는 장기 목표</li>
+        <li><strong>Wave</strong>: 항상 존재. wave goal + exit gate를 가진 역량 마일스톤</li>
+        <li><strong>Scope</strong>: 선택적. 하나의 Wave가 독립 검증 가능한 수직 슬라이스 여럿을 가질 때만</li>
+        <li><strong>Task</strong>: Level 0~3 하네스로 라우팅 가능한 실행 단위(수직 슬라이스)</li>
+        <li><strong>Evidence</strong>: Task·Scope·Wave 완료를 증명하는 아티팩트·명령 결과</li>
+      </ul>
+
+      <h3>라이프사이클</h3>
+      <p>작업 한 건이 접수부터 준공까지 거치는 상태 표시다.</p>
+      <div class="lifecycle">
+        <span class="lc-chip">candidate</span><span class="lc-arr">→</span>
+        <span class="lc-chip">ready</span><span class="lc-arr">→</span>
+        <span class="lc-chip">in_progress</span><span class="lc-arr">→</span>
+        <span class="lc-chip">verifying</span><span class="lc-arr">→</span>
+        <span class="lc-chip">validating</span><span class="lc-arr">→</span>
+        <span class="lc-chip blocked">(blocked)</span><span class="lc-arr">→</span>
+        <span class="lc-chip done">complete</span>
+        <span class="lc-arr">/</span><span class="lc-chip" style="border-color:var(--danger); color:var(--danger)">cancelled</span>
+      </div>
+      <ul>
+        <li><strong>blocked</strong>: 외부 블로커나 미해결 결정으로 멈출 때 진입, 풀리면 <strong>떠났던 상태로 복귀</strong> <span class="v21">v2.1</span></li>
+        <li><strong><span class="term" data-term="cancelled">cancelled</span></strong>: 포기·대체된 작업의 종료 상태 — 사유를 alignment note에 기록 <span class="v21">v2.1</span></li>
+      </ul>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>인테리어 업체에 공사를 맡길 때의 흐름과 똑같다. ① 무슨 공사인지 정하고(방 한 칸? 집 전체?), ② 현장을 둘러본 뒤(기존 도면·상태 확인), ③ “이거 얼마나 큰 일이에요?”를 따지고, ④ 규모에 맞는 방식으로 진행한 다음, ⑤ 끝나면 다음 팀이 이어받게 인수인계한다. ‘작업 단위’는 공사의 크기 단위다 — 전체 리모델링(Initiative) 안에 주방 공사(Wave)가 있고, 그 안에 싱크대 교체(Task)가 있는 식으로 큰 덩어리를 점점 작게 쪼갠 것이다. ‘라이프사이클’은 그 한 건이 접수 → 착공 → 시공 → 검사 → 준공으로 넘어가는 상태 표시다.</p>
+        <span class="eg"><b>예:</b> “주방을 바꾸고 싶다”는 큰 목표를 → “싱크대 교체”라는 오늘 할 한 건으로 좁히는 것부터가 이 흐름의 시작이다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="s2">
+      <span class="sec-num">02</span>
+      <h2>판단 분기 전체 흐름</h2>
+      <p class="lead">공사 한 건이 접수대에서 준공까지 거치는 ‘한 장짜리 순서도’다.</p>
+      <div class="flow">
+        <div class="flow-node"><div class="fn-title">작업 단위 식별 · 문맥 읽기</div><div class="fn-sub">Initiative → Wave → Scope → Task</div></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node accent"><div class="fn-title">R1~R6 난이도 sizing</div><div class="fn-sub">각 축 0/1 → 합산 0~6점</div></div>
+        <div class="flow-arrow">↓<span class="al">점수로 기본 레벨 분기</span></div>
+        <div class="flow-branch">
+          <div class="flow-node"><div class="fn-title">Level 0</div><div class="fn-sub">직접 수정 · 0축</div></div>
+          <div class="flow-node"><div class="fn-title">Level 1</div><div class="fn-sub">경량 계획 · 1~2축</div></div>
+          <div class="flow-node"><div class="fn-title">Level 2</div><div class="fn-sub">검증·검수 · 3~4축</div></div>
+          <div class="flow-node"><div class="fn-title">Level 3</div><div class="fn-sub">validated-plan · 5~6축</div></div>
+        </div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node"><div class="fn-title">레벨 오버라이드</div><div class="fn-sub">강제 상향 ↑ · 게이트 통과 시 하향 ↓</div></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node"><div class="fn-title">실행 → 검증 · 검수</div><div class="fn-sub">verification과 validation 분리</div></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node loop flow-loop"><div class="fn-title">Complete 게이트</div><div class="fn-sub">미충족 → 재실행 · gap 처리로 되돌아감 ↺</div></div>
+        <div class="flow-arrow">↓<span class="al">충족</span></div>
+        <div class="flow-node accent"><div class="fn-title">정합성 결과 + 핸드오프</div><div class="fn-sub">resume contract · 요약 아님</div></div>
+      </div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>이 그림은 공사 한 건이 접수대에서 준공까지 거치는 ‘한 장짜리 순서도’다. 현장을 보고(작업 파악) → 규모를 점수로 매기고(sizing) → 그 점수로 공사 등급을 고른다(전구 갈기냐 구조 변경이냐). 그다음 “어, 가스 배관을 건드리네? 그럼 등급 올려”처럼 예외 규칙으로 등급을 조정하고(오버라이드), 시공한 뒤 두 번 확인한다 — “도면대로 됐나”와 “고객이 원한 대로 됐나”. 이 둘을 다 통과하고 서류까지 갖춰야 ‘준공’이며, 하나라도 빠지면 다시 손봐야 한다.</p>
+        <span class="eg"><b>예:</b> 준공검사에서 콘센트 위치가 도면과 다르면 통과 못 하고 재시공 라인으로 되돌아간다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section id="s3">
+      <span class="sec-num">03</span>
+      <h2>점수 → 레벨 매핑</h2>
+      <p class="lead">채점 결과(0~6점)가 기본 레벨로 어떻게 이어지는지의 표.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>체크된 축</th><th>레벨</th><th>성격</th></tr></thead>
+          <tbody>
+            <tr><td>0개</td><td><span class="lvl">Level 0</span> Direct</td><td>바로 고치는 자잘한 작업</td></tr>
+            <tr><td>1~2개</td><td><span class="lvl">Level 1</span> Lightweight Plan</td><td>작지만 가벼운 계획이 필요</td></tr>
+            <tr><td>3~4개</td><td><span class="lvl">Level 2</span> Verification/Validation</td><td>검증·검수 아티팩트 필요</td></tr>
+            <tr><td>5~6개</td><td><span class="lvl">Level 3</span> validated-plan</td><td>완전한 계획 커널 위임</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>강제 상향 (forced upgrade) — 점수 무시</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>조건</th><th>결과</th></tr></thead>
+          <tbody>
+            <tr><td>R4 또는 R5 체크가 하나라도 있음 <span class="v21">v2.1</span></td><td class="upmark">최소 Level 2</td></tr>
+            <tr><td>스키마·모델·API·계약 변경</td><td class="upmark">최소 Level 2</td></tr>
+            <tr><td>macro plan·rulebook 변경</td><td class="upmark">최소 Level 2</td></tr>
+            <tr><td>사용자 대면 동작 변경</td><td class="upmark">최소 Level 2</td></tr>
+            <tr><td>Wave 전체 실행</td><td class="upmark">Level 3</td></tr>
+            <tr><td>Complex/Cynefin 성격</td><td class="upmark">Level 3</td></tr>
+            <tr><td>실패 시 상위 계획이 바뀔 일</td><td class="upmark">Level 3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">최종 레벨 = <strong>max(점수 레벨, 강제 레벨)</strong> <span class="v21">v2.1</span>. 같은 사실이 R축 체크이자 강제 조건인 건 의도된 설계 — 축은 점수에 기여하고, 강제 규칙은 바닥을 정한다.</div>
+
+      <h3>조건부 하향 (downgrade) — 5개 게이트 모두 통과 시만</h3>
+      <ol>
+        <li>R1~R6 재채점이 낮은 레벨을 지지</li>
+        <li>강제 상향 조건이 하나도 해당 안 됨</li>
+        <li>검증·검수·증거 게이트가 약해지지 않음</li>
+        <li>하향 사유를 alignment note/review에 기록</li>
+        <li>잔여 리스크·핸드오프 영향 기록</li>
+      </ol>
+      <div class="warn"><strong>L2/L3 → L0 직행 하향은 금지.</strong> 하향은 <strong>재채점당 1레벨까지</strong> <span class="v21">v2.1</span>. “애매함(uncertain)” = 축 근거가 증거가 아니라 추정일 때 — 그럴 땐 높은 레벨 유지. 반대로 실행 중 미체크 R2/R4/R5가 드러나면 <strong>즉시 상향</strong> 재사이징한다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>견적 체크리스트에서 “예”가 몇 개 나왔느냐로 공사 등급을 정하는 표다. 0개면 그 자리에서 바로 해결(전구 교체), 1~2개면 간단 메모하고 진행(벽 페인트), 3~4개면 도면과 검사가 필요(배관 공사), 5~6개면 설계사·허가·감리까지 붙는 대공사(구조 변경). ‘강제 상향’은 점수와 무관한 안전 규정이다 — 가스·전기·구조처럼 잘못되면 위험한 걸 건드리면 아무리 작은 공사라도 무조건 전문가+검사 등급으로 올려야 한다. 반대로 ‘하향’은 “생각보다 별거 아니네” 싶어도 함부로 못 낮추고 정해진 확인 절차를 다 밟아야만 허용된다.</p>
+        <span class="eg"><b>예:</b> 콘센트 하나 옮기는 줄 알았는데 벽 안 배선을 건드려야 하면, 규모는 작아도 전기 안전 등급으로 강제 상향된다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section id="s4">
+      <span class="sec-num">04</span>
+      <h2>R1~R6 세부 체크 3×6 매트릭스</h2>
+      <p class="lead"><strong>6개 축 × 각 3개 세부 체크 = 18개.</strong> 한 축의 3개 체크 중 <strong>하나라도</strong> 걸리면 그 축 1점(세 개 다 걸려도 1점). 6축 합산 0~6점.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>축 (핵심 질문)</th><th>세부 체크 ① — 각 1점</th><th>세부 체크 ②</th><th>세부 체크 ③</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>R1 노력·규모</strong><br><span style="color:var(--text-weak);font-size:13px">작업량이 큰가?</span></td>
+              <td>파일·문서·모듈 여러 개가 바뀐다</td>
+              <td>설명하려면 구체적 단계 3개 이상 필요</td>
+              <td>구현과 테스트·문서가 함께 바뀐다</td>
+            </tr>
+            <tr>
+              <td><strong>R2 복잡도</strong><br><span style="color:var(--text-weak);font-size:13px">구조가 얽히는가?</span></td>
+              <td>기존 추상화·스키마·API·계약이 바뀐다 <span class="upmark" data-tip="점수가 낮아도 이 체크에 걸리면 최소 Level 2로 강제 상향">⤴ 최소 L2</span></td>
+              <td>기존 컴포넌트 여러 개를 연결·조합한다</td>
+              <td>구현 순서를 틀리면 롤백·재작업 비용 발생</td>
+            </tr>
+            <tr>
+              <td><strong>R3 불확실성</strong><br><span style="color:var(--text-weak);font-size:13px">정답이 열려 있는가?</span></td>
+              <td>유효한 접근이 여럿이고 뭐가 맞는지 불명확 <span class="upmark" data-tip="Cynefin Complex 영역 → Level 3 고정">⤴ L3 (Complex)</span></td>
+              <td>요구사항·성공기준·기대치가 열려 있다</td>
+              <td>계획 안정 전 스파이크·탐색·도그푸드 필요</td>
+            </tr>
+            <tr>
+              <td><strong>R4 리스크·파급</strong><br><span style="color:var(--text-weak);font-size:13px">터지면 어디까지 번지나?</span></td>
+              <td>기존 사용자 대면 동작이 바뀔 수 있다 <span class="upmark" data-tip="사용자 대면 변경 → 최소 Level 2">⤴ 최소 L2</span></td>
+              <td>기존 테스트·픽스처·문서·후속 작업이 깨질 수 있다</td>
+              <td>실패가 macro 작업 순서·범위를 바꿀 수 있다 <span class="upmark" data-tip="상위 계획 순서·범위 변경 → Level 3 고정">⤴ L3 고정</span></td>
+            </tr>
+            <tr>
+              <td><strong>R5 검수 필요</strong><br><span style="color:var(--text-weak);font-size:13px">테스트만으론 못 믿는가?</span></td>
+              <td>사용자 의미·UX(사용자 경험)·판단 품질을 사람이 평가해야 한다</td>
+              <td>시나리오·도그푸드·벤치마크·수용기준이 필요</td>
+              <td>false-pass 위험: 테스트는 통과해도 목표가 틀릴 수 있다 <span class="upmark" data-tip="거짓 통과 위험 → 검수 게이트 필수">⤴ 검수 게이트 필수</span></td>
+            </tr>
+            <tr>
+              <td><strong>R6 핸드오프 필요</strong><br><span style="color:var(--text-weak);font-size:13px">다음 세션이 이어받나?</span></td>
+              <td>문맥이 길어 다음 세션이 결정을 복원해야 한다</td>
+              <td>결과가 다음 작업 진입 기준·우선순위에 영향</td>
+              <td>증거·리스크 기록이 없으면 재작업 발생</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note"><span class="upmark">⤴</span> = 점수가 낮아도 레벨을 강제 상향시키는 체크. 예: R2①만 걸려 총점 1점(원래 L1)이어도 <strong>최소 L2</strong>가 된다. 그래서 R2·R4는 “총점 축”이면서 동시에 “게이트 축”.</div>
+
+      <h3>축별 설계 의도 (6축은 서로 다른 위험을 하나씩 담당)</h3>
+      <ul>
+        <li><strong>R1 노력·규모</strong> — <em>양(量)</em>. 순수하게 손이 많이 가는가. 위험이 아니라 크기. R1만 높으면 크지만 뻔한 일(대량 단순 수정).</li>
+        <li><strong>R2 복잡도</strong> — <em>구조 결합</em>. 기존 계약·추상화를 건드리거나 여러 컴포넌트를 엮는가. ①이 최소 L2 게이트인 이유: 계약 변경은 조용히 다른 곳을 깨뜨린다.</li>
+        <li><strong>R3 불확실성</strong> — <em>인식론적 리스크</em>. “어떻게 할지 모름”이 아니라 “뭐가 맞는지 모름”. ①이 L3(Complex)인 이유: <span class="term" data-term="Cynefin">Cynefin</span> Complex 영역은 계획을 미리 확정할 수 없어 탐색이 선행.</li>
+        <li><strong>R4 리스크·파급</strong> — <em>폭발 반경</em>. 틀렸을 때 밖으로 번지는 범위. ①(사용자 대면)=최소 L2, ③(macro 순서·범위 변경)=L3 고정.</li>
+        <li><strong>R5 검수 필요</strong> — <em>false-pass 방어</em>. “만드는 난이도”가 아니라 “옳음을 어떻게 증명하나”. ③이 검수 게이트를 강제하는 핵심 신호.</li>
+        <li><strong>R6 핸드오프 필요</strong> — <em>시간 축 리스크</em>. 이 세션에서 끝나는가, 다음 세션이 이어받나. 결정·증거가 휘발되면 재작업.</li>
+      </ul>
+
+      <h3>읽는 팁: 축을 두 묶음으로</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>묶음</th><th>축</th><th>묻는 것</th></tr></thead>
+          <tbody>
+            <tr><td><strong>만들기 난이도</strong></td><td>R1·R2·R3</td><td>얼마나 크고 · 얽히고 · 불확실한가</td></tr>
+            <tr><td><strong>증명·연속성</strong></td><td>R4·R5·R6</td><td>터지면 어디까지 · 어떻게 옳음 증명 · 누가 이어받나</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>총점이 같은 3점이라도 <code>R1+R2+R3=3</code>(설계가 어려운 일)과 <code>R4+R5+R6=3</code>(증명이 어려운 일)은 같은 L2라도 <strong>강조점이 다르다</strong> — 앞 묶음은 계획·실행을 무겁게, 뒤 묶음은 증거·검수·핸드오프를 무겁게.</p>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>현장 소장이 견적 낼 때 던지는 6가지 질문이라고 보면 된다. ① 손이 많이 가나(규모), ② 기존 구조와 얽혀 있나(복잡도), ③ 어떻게 할지 답이 애매한가(불확실성), ④ 잘못되면 다른 곳까지 번지나(리스크), ⑤ 눈으로 직접 봐야 하나(검수), ⑥ 다음 팀에 넘겨야 하나(인수인계). 각 질문마다 세부 항목 3개가 있고, 하나라도 걸리면 그 질문은 “예 1표”다. 6개 질문의 예 개수를 더한 게 공사 등급 점수가 된다. 재밌는 건 앞 3개(크기·복잡·애매)는 ‘짓기 어려운 일’, 뒤 3개(번짐·확인·인계)는 ‘증명하고 넘기기 어려운 일’이라 성격이 다르다는 점 — 점수가 같아도 어느 쪽이 높으냐에 따라 힘줄 곳이 달라진다.</p>
+        <span class="eg"><b>예:</b> 벽 한 면 페인트는 규모는 크지만(①예) 안전하고 뻔해서 나머지가 다 “아니오” → 낮은 등급으로 떨어진다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section id="s5">
+      <span class="sec-num">05</span>
+      <h2>레벨별 필수 증거 (Evidence by Level)</h2>
+      <p class="lead">등급이 오를수록 남겨야 하는 <span class="term" data-term="증거">증거</span> 서류가 무거워진다. 서류가 없으면 “공사 안 끝난 것으로 친다”.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>레벨</th><th>필수 증거</th></tr></thead>
+          <tbody>
+            <tr><td><span class="lvl">Level 0</span></td><td>최종 응답에 intent·changed target·quick check 기록. 별도 아티팩트 불필요. quick check 없으면 <span class="term" data-term="weak evidence">weak evidence</span>(≠ complete)</td></tr>
+            <tr><td><span class="lvl">Level 1</span></td><td>대화 요약 또는 task note: intent·scope·verification 결과·changed files(+필요 시 alignment/handoff 영향). verification 결과 없으면 incomplete</td></tr>
+            <tr><td><span class="lvl">Level 2</span></td><td><strong>1개 파일 4섹션</strong> <span class="v21">v2.1</span>: <code>lightweight.md</code>에 Task Plan · Verification/Validation · Execution Summary · Alignment Note. Execution Summary엔 changed files·commands·verification result·validation evidence·skipped checks·residual risks·<strong>sizing accuracy</strong> <span class="v21">v2.1</span>·next recommendation 포함. Alignment Note 섹션 없으면 incomplete</td></tr>
+            <tr><td><span class="lvl">Level 3</span></td><td>full validated-plan 아티팩트 세트 + <code>execution-manifest.md</code>·<code>execution-review.md</code>·(필요 시)<code>gap-plan.md</code>·<code>alignment-review.md</code>. execution-review 또는 alignment-review 없으면 incomplete. <strong>alignment-review는 validated-plan이 안 만들므로 하네스가 실행 후 직접 작성</strong> <span class="v21">v2.1</span> (전용 템플릿 있음)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>Level 2 아티팩트는 스킬 폴더가 아니라 워크스페이스에 둔다: task doc 섹션 또는 <code>.claude/plans/{task-slug}/lightweight.md</code></li>
+        <li>Level 3 아티팩트는 <code>.claude/plans/{task-or-scope-slug}/</code> 아래</li>
+      </ul>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>등급이 오를수록 “남겨야 하는 서류”가 무거워진다는 얘기다. 전구 교체(L0)는 영수증 한 줄이면 끝, 페인트(L1)는 간단한 작업일지, 배관 공사(L2)는 도면·시공내역서·검사확인서·고객확인서 네 종류, 구조 변경(L3)은 설계도 일체에 감리보고서까지. 핵심은 서류가 없으면 “공사 안 끝난 것으로 친다”는 점 — 배관 공사인데 고객확인서(alignment-note)가 빠지면 미완료 처리다. 그리고 이 서류들은 시공사 사무실이 아니라 ‘그 집 현장’에 보관한다(워크스페이스에 두고 스킬 폴더엔 안 둔다).</p>
+        <span class="eg"><b>예:</b> 대공사인데 감리보고서(execution-review)가 빠지면 준공 도장을 못 받는다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 6 -->
+    <section id="s6">
+      <span class="sec-num">06</span>
+      <h2>Level 0~3 분기 딥다이브</h2>
+      <p class="lead">핵심: <strong>레벨 = 필요한 증거의 무게.</strong> 코드 난이도가 아니라 “얼마나 증명하고 넘겨줘야 하는가”가 레벨을 정한다.</p>
+      <div class="lvl-row">
+        <div class="lvl-card"><div class="lc-lv">L0</div><div class="lc-name">Direct</div><div class="lc-axis">0축 · 바로 수정</div></div>
+        <div class="lvl-card"><div class="lc-lv">L1</div><div class="lc-name">Lightweight</div><div class="lc-axis">1~2축 · 경량 계획</div></div>
+        <div class="lvl-card"><div class="lc-lv">L2</div><div class="lc-name">Verify/Validate</div><div class="lc-axis">3~4축 · 검증·검수 분리</div></div>
+        <div class="lvl-card"><div class="lc-lv">L3</div><div class="lc-name">validated-plan</div><div class="lc-axis">5~6축 · 커널 위임</div></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>레벨</th><th>트리거</th><th>핵심 동작</th><th>필수 증거</th><th>완료 게이트 (미충족 조건)</th><th>예시</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="lvl">L0</span> Direct</td>
+              <td>0축 · 강제 상향 없음</td>
+              <td>바로 수정 + quick check</td>
+              <td>최종 응답에 intent·changed target·quick check (파일 없음)</td>
+              <td>quick check 없으면 weak evidence (≠ complete)</td>
+              <td>문서 제목 오타 하나 수정</td>
+            </tr>
+            <tr>
+              <td><span class="lvl">L1</span> Lightweight</td>
+              <td>1~2축</td>
+              <td>경량 계획 후 실행</td>
+              <td>task note: intent·scope·짧은 plan·verification 결과·changed files</td>
+              <td>verification 결과 없으면 incomplete</td>
+              <td>기존 라벨 1개 + 유닛 테스트 1개 조정</td>
+            </tr>
+            <tr>
+              <td><span class="lvl">L2</span> Verify/Validate</td>
+              <td>3~4축 또는 강제 상향</td>
+              <td>검증·검수 <strong>분리</strong>, 아티팩트로 남김</td>
+              <td><strong>1파일 4섹션</strong> <span class="v21">v2.1</span>: lightweight.md에 Task Plan · Verification/Validation · Execution Summary · Alignment Note</td>
+              <td>Alignment Note 섹션 없으면 incomplete</td>
+              <td>사용자 대면 recovery 렌더러 추가 (validation→T09 시나리오)</td>
+            </tr>
+            <tr>
+              <td><span class="lvl">L3</span> validated-plan</td>
+              <td>5~6축 · Wave 전체 · Complex · 상위계획 영향</td>
+              <td>validated-plan 커널 위임</td>
+              <td>full 세트 + execution-manifest.md · execution-review.md · gap-plan.md(필요시) · alignment-review.md</td>
+              <td>execution-review 또는 alignment-review 없으면 incomplete</td>
+              <td>순서·정책 바꿀 수 있는 resume loop 구현</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>레벨 경계 판단</h3>
+      <ul>
+        <li><strong>L0 ↔ L1</strong>: 계획을 글로 남길 가치가 있나. quick check 하나로 끝 = L0, 스텝을 적어야 함 = L1.</li>
+        <li><strong>L1 ↔ L2</strong>: 여기서 처음으로 검증(verification)과 검수(validation)가 분리되고 파일 아티팩트가 강제됨. <strong>L2부터는 “테스트 통과”만으로 완료가 안 됨.</strong></li>
+        <li><strong>L2 ↔ L3</strong>: L3는 이 스킬이 직접 안 하고 <span class="term" data-term="validated-plan">validated-plan</span> 커널에 위임. 실패가 상위 계획을 흔들 무게라서.</li>
+        <li><strong>완료 게이트가 레벨마다 다름</strong>: 같은 “다 됐다”라도 L1은 verification 결과, L2는 lightweight.md의 Alignment Note 섹션, L3는 execution-review/alignment-review가 없으면 <strong>미완료</strong>로 떨어진다.</li>
+      </ul>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>네 등급을 실제 공사로 옮기면 이렇다 — 전구 갈기(L0): 사다리 놓고 바로. 벽 페인트(L1): 무슨 색, 몇 번 칠할지 적어두고 진행. 배관 교체(L2): 도면 그리고 시공 후 두 번 확인(누수 없나 + 고객이 원한 위치 맞나). 구조 변경(L3): 아예 설계사무소에 넘겨 허가·감리까지. 등급 경계를 가르는 질문도 직관적이다 — “메모를 남길 가치가 있나?”(전구냐 페인트냐), “눈으로 별도 검사가 필요한가?”(페인트냐 배관이냐), “잘못되면 집 전체 계획이 바뀌나?”(배관이냐 구조냐). 특히 배관 등급부터는 “물 나오니까 됐죠”(테스트 통과)만으로 끝나지 않고 고객 확인이 따로 필요하다.</p>
+        <span class="eg"><b>예:</b> 같은 “다 됐어요”라도 페인트는 사진 한 장, 배관은 고객확인서, 구조는 감리 도장이 없으면 안 끝난 것이다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 7 -->
+    <section id="s7">
+      <span class="sec-num">07</span>
+      <h2>레벨 오버라이드 — 기본 레벨 ≠ 최종 레벨</h2>
+      <p class="lead">점수로 나온 건 <strong>기본 레벨</strong>일 뿐. 두 가지 조정이 얹혀 <strong>최종 하네스</strong>가 정해진다.</p>
+      <div class="flow">
+        <div class="flow-node"><div class="fn-title">측정 점수 0~6</div></div>
+        <div class="flow-arrow">↓<span class="al">매핑</span></div>
+        <div class="flow-node"><div class="fn-title">기본 레벨</div></div>
+        <div class="flow-branch">
+          <div class="flow-node" style="border-color:var(--danger)"><div class="fn-title" style="color:var(--danger)">강제 상향 ↑</div><div class="fn-sub">점수 무시</div></div>
+          <div class="flow-node" style="border-color:var(--success)"><div class="fn-title" style="color:var(--success)">조건부 하향 ↓</div><div class="fn-sub">5개 게이트 통과 시</div></div>
+        </div>
+        <div class="flow-arrow">↓<span class="al">조정 (±)</span></div>
+        <div class="flow-node accent"><div class="fn-title">최종 하네스</div></div>
+      </div>
+
+      <h3>↑ 강제 상향 (forced upgrade) — 점수 무시하고 올림</h3>
+      <p>“조용히 남을 깨뜨리거나, 되돌리기 비싸거나, 상위 계획을 흔든다”는 신호:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>조건</th><th>결과</th></tr></thead>
+          <tbody>
+            <tr><td>R4 또는 R5 체크 하나라도 있음 <span class="v21">v2.1</span></td><td class="upmark">최소 L2</td></tr>
+            <tr><td>스키마·모델·API·계약 변경 / macro plan·rulebook 변경 / 사용자 대면 동작 변경</td><td class="upmark">최소 L2</td></tr>
+            <tr><td>Wave 전체 실행 / Complex·Cynefin 성격 / 실패가 상위 계획을 바꿈</td><td class="upmark">L3 고정</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">관계는 명시적 <span class="v21">v2.1</span>: <strong>최종 레벨 = max(점수 레벨, 강제 레벨)</strong>. “Complex” 판정 테스트도 명문화 — <em>해보기 전엔 성공 여부를 예측할 수 없다(인과가 사후에만 보인다)</em>.</div>
+      <div class="note"><strong>좋은 예</strong> — <code>OrchestratorDecision</code> 스키마에 <code>resume_action</code> 필드 추가: 측정 점수 2(기본 L1)이지만 스키마 변경 + 사용자 대면 변경 → <strong>강제 L2</strong>. 포인트: 측정 점수와 강제 상향을 <em>따로</em> 계산·기록했다는 것.</div>
+
+      <h3>↓ 조건부 하향 (downgrade) — 5개 게이트 전부 통과 시만</h3>
+      <ol>
+        <li>R1~R6 재채점이 낮은 레벨을 지지</li>
+        <li>강제 상향 조건이 하나도 해당 안 됨</li>
+        <li>검증·검수·증거 게이트가 약해지지 않음</li>
+        <li>하향 사유를 alignment note/review에 기록</li>
+        <li>잔여 리스크·핸드오프 영향 기록</li>
+      </ol>
+      <div class="warn"><strong>L2/L3 → L0 직행 하향은 금지.</strong> 하향은 재채점당 1레벨까지 <span class="v21">v2.1</span>. “애매함” = 축 근거가 추정일 때 → 높은 레벨 유지. 잔여 리스크·핸드오프 영향이 있으면 L0 착지 불가.</div>
+      <div class="note"><strong>좋은 예</strong> — macro plan 기대는 L2였는데 열어보니 템플릿 라벨 오타 하나: 재채점 1 + 강제 상향 없음 → <strong>L1 하향</strong>, alignment outcome = <code>update_handoff_only</code> (구조·다음 작업 그대로, 핸드오프에 재사이징만 기록).</div>
+      <div class="warn"><strong>나쁜 예</strong> — “쉬워 보여서” L3 → L1로 낮추고 근거는 “테스트 통과”. 재채점·강제 상향 확인·아티팩트 포기 사유·alignment 전부 누락 → <strong>실격</strong>.</div>
+
+      <h3>한 줄 요약</h3>
+      <div class="card"><strong>최종 하네스 = 점수 매핑(기본 레벨) → 강제 상향으로 끌어올림 → (게이트 다 통과하면) 조건부 하향.</strong> 상향은 자동·강제, 하향은 5개 게이트 + 기록이 있어야만 허용. 그래서 “작아 보이는 스키마 변경”이 L2로 튀고, “무겁게 잡혔지만 알고 보니 오타”가 L1로 내려간다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>점수로 나온 등급은 ‘1차 견적’일 뿐, 두 가지 보정을 거쳐 최종 등급이 정해진다. ‘강제 상향’은 안전 규정 자동 발동 — 가스·구조·옆집과 공유하는 벽(계약)을 건드리면 견적이 아무리 작아도 무조건 전문가 등급 이상으로 올라간다. ‘조건부 하향’은 그 반대인데 훨씬 까다롭다: “큰 공사인 줄 알고 접수했는데 알고 보니 나사 하나였다” 싶어도, 정해진 5개 확인(정말 작나? 안전 규정 안 걸리나? 검사 생략 안 하나? 이유 기록했나? 리스크 적었나?)을 전부 통과해야만 낮출 수 있다. 게다가 대공사를 갑자기 ‘그냥 셀프 수리’로 확 낮추는 건 금지다.</p>
+        <span class="eg"><b>예:</b> 주방 전체 교체로 잡혔던 건이 열어보니 손잡이 하나 교체였다면, 확인 절차를 밟고 ‘간단 작업’으로 내리되 왜 내렸는지 인수인계에 남긴다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 8 -->
+    <section id="s8">
+      <span class="sec-num">08</span>
+      <h2>검증 vs 검수 (Verification vs Validation)</h2>
+      <p class="lead">공사 끝에 하는 두 종류의 확인. 질문 자체가 다르다.</p>
+      <div class="lvl-row" style="grid-template-columns:1fr 1fr">
+        <div class="card" style="margin:0">
+          <h4 style="margin:0 0 8px"><span class="term" data-term="검증">검증 (Verification)</span></h4>
+          <p style="margin:0">“계획한 걸 제대로 만들었나?” — 가능하면 자동화, pass/fail 명확, 변경된 동작을 직접 호출.</p>
+        </div>
+        <div class="card" style="margin:0">
+          <h4 style="margin:0 0 8px"><span class="term" data-term="검수">검수 (Validation)</span></h4>
+          <p style="margin:0">“사용자 목표에 맞는 올바른 걸 만들었나?” — 소스 시나리오·사용자 목표·도그푸드 갭·벤치마크·수용 기준·사람 리뷰 대상에 연결.</p>
+        </div>
+      </div>
+      <div class="warn"><strong>테스트 통과 = 검수 아님.</strong> 테스트가 사용자 대면 의미를 직접 증명하지 않는 한 검수로 간주하지 않는다. 검수는 6종 소스(시나리오·사용자 목표·도그푸드·벤치마크·수용 기준·사람 리뷰) 중 <strong>하나를 명명</strong>해야 충족 — 판단 검사가 아니라 존재 검사 <span class="v21">v2.1</span>.</div>
+
+      <h3>“완료(Complete)”의 정의</h3>
+      <div class="lifecycle" style="justify-content:center">
+        <span class="lc-chip done">verification 통과</span><span class="lc-arr">+</span>
+        <span class="lc-chip done">validation 통과</span><span class="lc-arr">+</span>
+        <span class="lc-chip done">필수 evidence</span><span class="lc-arr">+</span>
+        <span class="lc-chip done">필수 alignment</span><span class="lc-arr">+</span>
+        <span class="lc-chip done">handoff 갱신</span>
+      </div>
+      <div class="note">weak evidence(quick check 생략 등)는 verification 통과로 인정 안 됨 — 그 작업은 <code>in_progress</code>에 머문다 <span class="v21">v2.1</span>. 정의의 정본은 rulebook §Completion 한 곳 <span class="v21">v2.1</span>.</div>
+
+      <h3>실패 vs Gap</h3>
+      <ul>
+        <li><strong>Failure</strong>: 현재 루프 안에서 발견된 pass/fail 이슈</li>
+        <li><strong><span class="term" data-term="gap">Gap</span></strong>: 계획·백로그·핸드오프로 옮겨야 하는 남은 차이</li>
+      </ul>
+      <p>Gap 종류: <code>implementation_gap</code>, <code>verification_gap</code>, <code>validation_gap</code>, <code>evidence_gap</code>, <code>alignment_gap</code>, <code>external_blocker</code></p>
+      <div class="note"><code>external_blocker</code>는 라이프사이클 <code>blocked</code>로 매핑 <span class="v21">v2.1</span>: 블로커를 핸드오프에 기록(<code>update_handoff_only</code>)하고 <code>ask_user_for_decision</code> 또는 <code>start_next_task</code>로 재개한다.</div>
+      <div class="note"><strong>재계획(stop &amp; re-plan) 트리거</strong>: 수정에 범위 밖 작업 필요 / 검수에 task 경계 변경 필요 / <strong>같은 실패 2회</strong>(동일 에러 시그니처 수정 2회 실패 — 3번째 변주 금지 <span class="v21">v2.1</span>) / 성공 기준이 틀렸음이 증명됨 / 후속 작업 순서 변경.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>공사 끝에 하는 두 종류의 확인이다. ‘검증(verification)’은 “도면대로 시공됐나?” — 치수 맞나, 누수 없나 같은 객관적 합격/불합격. ‘검수(validation)’는 “고객이 실제로 원하던 집이 됐나?” — 도면대로 완벽해도 살아보니 콘센트가 엉뚱한 데 있으면 검수 탈락이다. 그래서 “준공검사 통과 = 고객 만족”이 아니다. ‘완료’는 이 둘을 다 통과하고 서류·인수인계까지 갖춰야 성립한다. 그리고 고치다 보면 두 가지가 생기는데, 지금 현장에서 바로 잡는 문제(Failure)와 이번 공사 범위 밖이라 다음으로 넘겨야 할 남은 일(Gap)은 구분해서 처리한다.</p>
+        <span class="eg"><b>예:</b> “타일은 붙었지만 고객이 고른 색이 아님”은 검증은 통과, 검수는 탈락 → 다시 손봐야 한다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 9 -->
+    <section id="s9">
+      <span class="sec-num">09</span>
+      <h2>정합성(Alignment)과 핸드오프(Handoff)</h2>
+      <p class="lead">이번 결과가 상위 계획에 주는 영향을 정리하고(<span class="term" data-term="정합성">정합성</span>), 다음 사람이 바로 이어받을 지시서를 남긴다(<span class="term" data-term="핸드오프">핸드오프</span>).</p>
+
+      <h3>Alignment outcome — 정확히 하나 선택</h3>
+      <div class="lifecycle" style="flex-wrap:wrap">
+        <span class="lc-chip" data-tip="그래도 핸드오프 신선도는 확인">no_change</span>
+        <span class="lc-chip">update_next_task</span>
+        <span class="lc-chip">update_task_scope</span>
+        <span class="lc-chip">update_global_gate</span>
+        <span class="lc-chip" data-tip="macro plan 구조는 그대로, 핸드오프만 갱신">update_handoff_only</span>
+      </div>
+      <p>alignment는 outcome·reason·required updates·update targets·next recommendation·handoff impact·residual risk·적용/보류 상태가 모두 기록돼야 완료.</p>
+      <div class="note">여러 outcome이 동시에 해당하면 우선순위 체인으로 하나 선택 <span class="v21">v2.1</span>: <code>update_global_gate</code> &gt; <code>update_task_scope</code> &gt; <code>update_next_task</code> &gt; <code>update_handoff_only</code> &gt; <code>no_change</code>. 핸드오프 필드가 하나라도 바뀌면 최소 <code>update_handoff_only</code> — <code>no_change</code>는 핸드오프가 신선하고 무변경일 때만.</div>
+
+      <h3>Handoff = 재개 계약 (resume contract, 요약 아님) — 레벨별 티어링 <span class="v21">v2.1</span></h3>
+      <ul>
+        <li><strong>L0~L1 미니 핸드오프 (4필드)</strong> <span class="v21">v2.1</span>: 현재 위치 · 마지막 완료 액션 · Do Next · Do Not</li>
+        <li><strong>L2~L3 전체 계약</strong>: Initiative/macro plan 링크, 현재 Wave/Scope/Task, 라이프사이클 상태, 현재 rigor 레벨, 아티팩트 디렉터리, 마지막 완료 액션, 이미 돌린 verification, validation 증거, 증거 링크, 미해결 gap, 수용 리스크/보류 작업, alignment outcome, 핸드오프 신선도, <strong>Do Next</strong>, <strong>Do Not</strong>, 그리고 단 하나의 <strong>resume 액션</strong></li>
+      </ul>
+      <h4 style="margin:16px 0 8px">Resume actions</h4>
+      <div class="lifecycle" style="flex-wrap:wrap">
+        <span class="lc-chip">continue_current_task</span>
+        <span class="lc-chip">run_verification</span>
+        <span class="lc-chip">run_validation</span>
+        <span class="lc-chip">close_gap</span>
+        <span class="lc-chip">write_alignment_review</span>
+        <span class="lc-chip">update_handoff</span>
+        <span class="lc-chip">start_next_task</span>
+        <span class="lc-chip">replan_scope_or_wave</span>
+        <span class="lc-chip">ask_user_for_decision</span>
+      </div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>‘정합성(alignment)’은 이번 공사 결과가 전체 리모델링 계획에 영향을 주는지 정리하는 일이다 — 아무것도 안 바뀜, 다음 작업 조정, 범위 변경 등 딱 하나로 결론 내고 이유를 남긴다. ‘핸드오프(handoff)’는 교대 인수인계서인데, 핵심은 ‘요약’이 아니라 ‘다음 사람이 바로 이어서 일할 수 있는 지시서’라는 것. 어디까지 했고, 무엇을 확인했고, 남은 문제는 뭐고, ‘다음에 할 일(Do Next)’과 ‘건드리지 말 것(Do Not)’, 그리고 딱 하나의 다음 행동까지 적는다. 좋은 인수인계는 다음 사람이 전화로 되묻지 않아도 된다.</p>
+        <span class="eg"><b>예:</b> “싱크대까지 설치 완료, 누수 확인함. 다음: 상판 시공. 배관 위치는 절대 옮기지 말 것(고객 승인 상태).”</span>
+      </div>
+    </section>
+
+    <!-- SECTION 10 -->
+    <section id="s10">
+      <span class="sec-num">10</span>
+      <h2>언제 쓰고, 언제 안 쓰나</h2>
+      <div class="lvl-row" style="grid-template-columns:1fr 1fr">
+        <div class="card" style="margin:0">
+          <h4 style="margin:0 0 8px;color:var(--success)">✅ 쓸 때</h4>
+          <ul style="margin:0; padding-left:18px">
+            <li>여러 세션에 걸친 긴 작업</li>
+            <li>난이도 sizing이 필요한 작업</li>
+            <li>검증/검수/핸드오프 기준으로 진행할 때</li>
+          </ul>
+        </div>
+        <div class="card" style="margin:0">
+          <h4 style="margin:0 0 8px;color:var(--text-weak)">🚫 안 쓸 때</h4>
+          <ul style="margin:0; padding-left:18px">
+            <li>일회성 작은 수정</li>
+            <li>단일 파일 fix</li>
+            <li>빠른 질문 — 하네스 없이 바로 처리</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>전구 하나 갈면서 설계사무소를 부르지는 않는다. 이 하네스는 여러 날 이어지는 큰 공사, 규모를 제대로 따져야 하는 공사, 검사와 인수인계가 중요한 공사에 쓰는 도구다. 반대로 못 하나 박는 일회성 작업이나 “이거 뭐예요?” 같은 단순 질문에는 이 절차를 다 돌리는 게 오히려 낭비다. 요는 도구를 상황에 맞게 꺼내 쓰라는 것 — 큰 일엔 격식을, 작은 일엔 속도를.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 11 -->
+    <section id="s11">
+      <span class="sec-num">11</span>
+      <h2>v2.0 → v2.1 변경 이력 <span style="font-size:14px;color:var(--text-weak);font-weight:400">(2026-07-03)</span></h2>
+      <p class="lead">독립 리뷰어 2명(MECE/일관성 렌즈 + 프레임워크 설계 렌즈) + 교차검증으로 진행한 리뷰의 반영 결과.</p>
+      <div class="card"><strong>한 줄 요약:</strong> v2.0은 “작성자 머릿속 규칙 덕에 돌아가는” 상태 → v2.1은 “새 세션이 파일만 읽고 실행 가능한” 자기완결 상태.</div>
+
+      <h3>① 실행 불가능했던 게이트 수리 (P0)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>v2.0 (문제)</th><th>v2.1 (수정)</th></tr></thead>
+          <tbody>
+            <tr><td>“M score ≥ 19” — 루브릭이 어디에도 없음</td><td>숫자 게이트 삭제, 구체 체크리스트로 대체</td></tr>
+            <tr><td>L3 필수 alignment-review.md — 만드는 주체 없음</td><td>하네스가 실행 후 작성 + 전용 템플릿 신설</td></tr>
+            <tr><td>L2 증거: “4개 파일” vs “1파일 4섹션” 모순</td><td>1파일 4섹션이 정본</td></tr>
+            <tr><td>Complete 정의가 3곳에 중복</td><td>rulebook 단일 정의, 나머지는 참조</td></tr>
+            <tr><td>L1 증거 목록이 3개 파일에서 제각각</td><td>canonical 세트 선언, 전 파일 일치</td></tr>
+            <tr><td>사본 2개가 6주간 드리프트</td><td>작업 디렉터리 = 정본(SSOT), 복사 배포</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>② 분기 로직 명문화</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>v2.0</th><th>v2.1</th></tr></thead>
+          <tbody>
+            <tr><td>점수 vs 강제상향 — 누가 이기는지 미정의</td><td>최종 = max(점수 레벨, 강제 레벨)</td></tr>
+            <tr><td>(없음) 크기가 위험을 눌러버리는 오사이징</td><td><strong>R4/R5 하나라도 체크 = 최소 L2</strong></td></tr>
+            <tr><td>하향: “→L0 금지”만 있고 L3→L1은 침묵</td><td>재채점당 1레벨 + “uncertain” 정의</td></tr>
+            <tr><td>(없음) 실행 중 위험 발견 시 규칙 없음</td><td>즉시 상향 재사이징 + 경계점수(3·5) 타이브레이크</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>③ 상태·분류 체계</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>v2.0</th><th>v2.1</th></tr></thead>
+          <tbody>
+            <tr><td>취소 불가, blocked 진입/탈출 규칙 없음</td><td><code>cancelled</code> 추가 + 전이 규칙</td></tr>
+            <tr><td>lifecycle vs Artifact Status — 어휘 충돌</td><td>별개 2축으로 선언, 둘 다 기록</td></tr>
+            <tr><td><code>external_blocker</code>가 분류 섬</td><td>blocked → 핸드오프 기록 → resume 매핑</td></tr>
+            <tr><td>alignment “정확히 하나” — 겹치면 임의 선택</td><td>우선순위 체인 + 판별 테스트</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>④ 완료·핸드오프 강화</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>v2.0</th><th>v2.1</th></tr></thead>
+          <tbody>
+            <tr><td>weak evidence로도 완료 선언 가능</td><td>weak evidence = <code>in_progress</code>, 완료 불가</td></tr>
+            <tr><td>“같은 실패 반복” — 몇 번인지 모호</td><td>동일 실패 2회 = 재계획, 3번째 변주 금지</td></tr>
+            <tr><td>검수 판정이 주관적 → LLM이 합리화 가능</td><td>소스 6종 중 하나 명명 필수 (존재 검사)</td></tr>
+            <tr><td>핸드오프 15필드가 오타 수정에도 flat 적용</td><td>L0/1은 4필드 미니, 전체 계약은 L2/3만</td></tr>
+            <tr><td>(없음) 사이징이 맞았는지 배울 방법 없음</td><td>sizing accuracy 회고 필드 (right/over/under)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>안 바뀐 것 (보존 강점)</h3>
+      <p>R1~R6 축 자체, 점수→레벨 매핑, 검증·검수 분리 철학, 기존 강제 상향 목록. 리뷰어들이 “보존해야 할 강점”으로 지정한 골격이라, 모든 수정이 대체가 아니라 <strong>확장</strong> 방향으로만 들어갔다. 실전 판정이 실제로 달라지는 곳은 둘: R4/R5 지배 규칙(위험 작업이 L1→L2로 튐)과 핸드오프 티어링(가벼운 작업은 4필드로 축소).</p>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>감리 지적사항을 반영한 공사 규정집 개정판이다. 이전 규정집도 현장은 잘 돌아갔는데, 그건 소장님이 빠진 규칙을 머릿속으로 채우고 있었기 때문 — 새 소장이 오면 그대로 멈출 상태였다. 개정판은 그 암묵지를 전부 문서로 옮겼다: 채점표에 없던 채점 기준(M score)을 지웠고, “서류 4장인지 1장인지” 같은 모순을 정리했고, “위험한 공사는 아무리 작아도 검사 등급”이라는 안전 규칙을 넣었고, 전구 교체엔 4줄짜리 간이 인수인계만 쓰게 했다. 규정집의 뼈대(견적 6질문, 공사 4등급)는 그대로다 — 잘 만든 골조는 손대지 않고 빠진 문짝만 달았다.</p>
+        <span class="eg"><b>예:</b> 이전엔 “같은 하자가 반복되면 재시공”이라 몇 번인지 애매했는데, 이제 “2번 고쳐서 안 되면 무조건 설계 재검토”로 못 박았다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 12: 이식성과 배포 -->
+    <section id="s12">
+      <span class="sec-num">12</span>
+      <h2>이식성과 배포 <span style="font-size:14px;color:var(--text-weak);font-weight:400">(2026-07-03, v0.3.0)</span></h2>
+      <p class="lead">이번 라운드에서 규칙(v2.1)은 그대로 두고, 실행 환경만 바꿨다 — 특정 툴 없이 어디서나 돌아가고, 팀이 플러그인으로 설치할 수 있게.</p>
+      <div class="card"><strong>한 줄 요약:</strong> 성능은 그대로, 의존성만 제거. 외부 플러그인(OMC) 없이 순정 Claude Code 내장 기능만으로 동작한다.</div>
+
+      <h3>탈OMC — 순정 Claude Code에서 동작</h3>
+      <p>전에는 이 하네스(정확히는 Level 3이 부르는 <code>validated-plan</code> 커널)가 외부 플러그인 oh-my-claudecode(OMC)의 전용 에이전트에 의존했다. 이제 전부 내장 기능으로 치환됐다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>전에 (OMC 필요)</th><th>지금 (순정)</th></tr></thead>
+          <tbody>
+            <tr><td><code>oh-my-claudecode</code> 전용 에이전트 (planner/critic/architect/executor)</td><td>내장 <code>general-purpose</code> 에이전트 + 스킬에 박아둔 <strong>역할 프롬프트</strong></td></tr>
+            <tr><td>실행을 <code>ralph</code> 스킬에 위임</td><td>오케스트레이터가 <strong>직접 실행 루프</strong> (동일 실패 2회면 중단·보고)</td></tr>
+            <tr><td>아티팩트 경로 <code>.omc/plans/</code></td><td><code>.claude/plans/</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>팀 플러그인 배포</h3>
+      <p>세 스킬이 한 마켓플레이스에 묶여 배포된다. Claude Code에서:</p>
+      <div class="card" style="font-family:var(--font-mono,monospace);font-size:13px;line-height:1.9">
+        <code>/plugin marketplace add sabinanfranz/day1-b2b-sgh-skills</code><br>
+        <code>/plugin install development-harness@day1-b2b-sgh-skills</code><br>
+        <code>/plugin install validated-plan@day1-b2b-sgh-skills</code>
+      </div>
+      <ul>
+        <li><strong>development-harness</strong> — 이 문서가 설명하는 상위 하네스 (Level 0~2는 단독 동작)</li>
+        <li><strong>validated-plan</strong> — Level 3에서 부르는 실행 커널. L3까지 쓰려면 함께 설치</li>
+        <li><code>.claude/plans/</code>에 진행 중인 계획이 있는 채로 구버전에서 올라온다면, 폴더를 옮긴 뒤 업그레이드할 것</li>
+      </ul>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>규정집(v2.1)은 그대로 두고, 이번엔 “이 규정집을 아무 현장에서나, 특정 장비 없이도 쓸 수 있게” 정비한 것이다. 전에는 이 공법을 쓰려면 특정 회사(OMC)의 전용 인력·장비를 불러와야 했는데, 이제 어느 현장에나 있는 표준 인력(내장 기능)에게 ‘역할 지시서’만 쥐여주면 똑같은 품질이 나오게 바꿨다. 게다가 규정집 한 세트를 사내 공용 캐비닛(팀 플러그인)에 올려서, 팀원이 명령어 두 줄로 자기 현장에 복사해 쓸 수 있다. 큰 공사(Level 3)를 할 때만 짝꿍 규정집(validated-plan)도 같이 챙기면 된다.</p>
+        <span class="eg"><b>예:</b> 예전엔 “그 장비 없으면 이 공법 못 써요”였는데, 이제 “표준 장비로 됩니다”가 됐다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 13: 참조 파일 -->
+    <section id="s13">
+      <span class="sec-num">참조</span>
+      <h2>참조 파일</h2>
+      <p class="lead">이 스킬이 함께 두고 쓰는 세 파일. 각각 공사 규정집·서류 양식집·시공 사례집에 해당한다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>파일</th><th>내용</th></tr></thead>
+          <tbody>
+            <tr><td><code>references/rulebook-v2.md</code></td><td>R1~R6 전체 체크리스트, 강제 상향 규칙, 라이프사이클</td></tr>
+            <tr><td><code>references/templates.md</code></td><td>레벨별 아티팩트 템플릿</td></tr>
+            <tr><td><code>references/examples.md</code></td><td>좋은/나쁜 sizing 판단 예시</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">더 읽을거리: <a href="https://en.wikipedia.org/wiki/Cynefin_framework" target="_blank" rel="noopener">Cynefin framework (Wikipedia)</a> — R3·강제 상향에서 말하는 Complex 영역의 출처. / <strong>validated-plan</strong>은 이 하네스가 Level 3에서 실행을 위임하는 <em>내부 스킬</em>이라 외부 링크가 없다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>이 세 파일은 각각 공사 규정집·서류 양식집·시공 사례집에 해당한다. <code>rulebook</code>은 등급 기준과 안전 규정을 담은 규정집, <code>templates</code>는 등급별로 어떤 서류를 써야 하는지 알려주는 빈 양식, <code>examples</code>는 “이렇게 하면 잘한 것 / 못한 것”을 보여주는 실제 사례집이다.</p>
+      </div>
+    </section>
+
+    <!-- DIAG -->
+    <section id="diag-sec">
+      <span class="sec-num">자가진단</span>
+      <h2>내 작업은 몇 레벨일까?</h2>
+      <p class="lead">지금 다루는 작업에 해당하는 항목을 체크해 보세요. 감각적인 레벨 안내를 드립니다(정식 채점은 R1~R6 표로).</p>
+      <div class="diag">
+        <form id="diag-form">
+          <label><input type="checkbox">파일·모듈이 여러 개 바뀌거나, 구현·테스트·문서가 함께 바뀐다 <span style="color:var(--text-weak)">(R1)</span></label>
+          <label><input type="checkbox">기존 스키마·API·계약을 건드리거나 여러 컴포넌트를 엮는다 <span style="color:var(--text-weak)">(R2)</span></label>
+          <label><input type="checkbox">어떻게 할지보다 “뭐가 맞는지”가 열려 있어 탐색이 필요하다 <span style="color:var(--text-weak)">(R3)</span></label>
+          <label><input type="checkbox">잘못되면 사용자 대면 동작이나 상위 계획 순서까지 번진다 <span style="color:var(--text-weak)">(R4)</span></label>
+          <label><input type="checkbox">테스트 통과만으론 못 믿고 사람이 의미·품질을 봐야 한다 <span style="color:var(--text-weak)">(R5)</span></label>
+          <label><input type="checkbox">이번 세션에서 안 끝나고 다음 세션이 이어받아야 한다 <span style="color:var(--text-weak)">(R6)</span></label>
+        </form>
+        <button class="icon-btn" id="diag-btn" style="margin-top:16px; background:var(--toss-blue); color:#fff; border-color:var(--toss-blue); padding:10px 20px; font-size:14px; font-weight:600;">레벨 감각 보기</button>
+        <div class="diag-result" id="diag-result"></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq-sec">
+      <span class="sec-num">FAQ</span>
+      <h2>자주 묻는 질문</h2>
+      <p class="lead">이 문서를 읽은 사람이 실제로 던질 만한 질문들.</p>
+      <div id="faq-list"></div>
+    </section>
+
+    <!-- MAP -->
+    <section id="map-sec">
+      <span class="sec-num">매핑</span>
+      <h2>원문 헤더 ↔ 섹션 매핑</h2>
+      <p class="lead">원본 마크다운의 모든 헤더가 이 페이지의 섹션과 1:1로 대응합니다(누락 0).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>원문 헤더 (.md)</th><th>이 페이지 섹션</th><th>상태</th></tr></thead>
+          <tbody>
+            <tr><td>(도입부) 개요 · 읽는 법</td><td><a href="#hero">Hero</a> · <a href="#tldr">3분 요약</a> · 읽는 법</td><td class="map-ok">✔</td></tr>
+            <tr><td>1. 작동 흐름 (Quick Workflow)</td><td><a href="#s1">§1 작동 흐름</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>2. 판단 분기 전체 흐름</td><td><a href="#s2">§2 판단 분기 전체 흐름</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>3. 점수 → 레벨 매핑</td><td><a href="#s3">§3 점수 → 레벨 매핑</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>4. R1~R6 세부 체크 3×6 매트릭스</td><td><a href="#s4">§4 R1~R6 매트릭스</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>5. 레벨별 필수 증거</td><td><a href="#s5">§5 레벨별 필수 증거</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>6. Level 0~3 분기 딥다이브</td><td><a href="#s6">§6 Level 0~3 딥다이브</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>7. 레벨 오버라이드</td><td><a href="#s7">§7 레벨 오버라이드</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>8. 검증 vs 검수</td><td><a href="#s8">§8 검증 vs 검수</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>9. 정합성과 핸드오프</td><td><a href="#s9">§9 정합성·핸드오프</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>10. 언제 쓰고, 언제 안 쓰나</td><td><a href="#s10">§10 언제 쓰나</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>11. v2.0 → v2.1 변경 이력</td><td><a href="#s11">§11 변경 이력</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>12. 이식성과 배포</td><td><a href="#s12">§12 이식성과 배포</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>참조 파일</td><td><a href="#s13">참조 파일</a></td><td class="map-ok">✔</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="color:var(--text-weak);font-size:14px">추가 페이지 요소: 용어집 · FAQ · 자가진단 · 이 매핑 표. 원문의 🏠 콜아웃 13개는 각 섹션 하단 + 읽는 법 안내에 모두 반영.</p>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <p><strong>development-harness 스킬 정리</strong> — 장기 실행 소프트웨어 개발 작업을 위한 상위 오케스트레이션 하네스.</p>
+      <p>단축키: <span class="kbd">G</span> 용어집 · <span class="kbd">T</span> 다크 모드 · <span class="kbd">B</span> 북마크 · <span class="kbd">Esc</span> 닫기 · 상단에서 검색.</p>
+    </footer>
+  </main>
+</div>
+
+<!-- Glossary modal -->
+<div class="modal-back" id="gloss-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="용어집">
+    <button class="close" id="gloss-close" aria-label="닫기">×</button>
+    <h3>📖 용어집</h3>
+    <input class="gloss-search" id="gloss-filter" type="text" placeholder="용어 검색…">
+    <div id="gloss-list"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="tip-pop" id="tip-pop"></div>
+
+<script>
+/* ---------- DATA: glossary ---------- */
+var GLOSSARY = [
+  {t:"하네스", en:"harness", d:"작업을 어떻게 굴릴지 정하는 상위 오케스트레이션 장치. 코드를 직접 짜는 도구가 아니라 작업 단위·난이도·실행 방식·증거 보존을 결정하는 관제탑이다."},
+  {t:"탈OMC", en:"OMC-free", d:"외부 플러그인 oh-my-claudecode(OMC) 의존을 제거하고 순정 Claude Code 내장 기능만으로 동작하게 만든 것. 전용 에이전트는 general-purpose + 역할 프롬프트로, ralph 실행은 오케스트레이터 실행 루프로, .omc/plans 경로는 .claude/plans로 치환했다. (v0.3.0)"},
+  {t:"역할 프롬프트", en:"role prompt", d:"내장 general-purpose 에이전트에게 planner·critic·architect·executor 같은 역할을 부여하는 지시문. OMC 전용 에이전트를 대체해 같은 절차 품질을 낸다."},
+  {t:"sizing", en:"난이도 측정", d:"작업이 얼마나 큰 일인지 R1~R6 여섯 축으로 채점하는 절차. 각 축 0/1점을 합산해 0~6점을 낸다."},
+  {t:"R1~R6", en:"", d:"난이도를 재는 6개 축. R1 노력·규모, R2 복잡도, R3 불확실성, R4 리스크·파급, R5 검수 필요, R6 핸드오프 필요. 각 축에 세부 체크 3개가 있다."},
+  {t:"Level 0~3", en:"", d:"작업을 실행하는 4단계 방식. L0 직접 수정, L1 경량 계획, L2 검증·검수 분리, L3 validated-plan 위임. 코드 난이도가 아니라 남겨야 할 증거의 무게로 정해진다."},
+  {t:"강제 상향", en:"forced upgrade", d:"점수가 낮아도 특정 조건(스키마·API 변경 등)에 걸리면 자동으로 레벨을 끌어올리는 안전 규칙. 점수를 무시한다."},
+  {t:"조건부 하향", en:"downgrade", d:"실제로 해보니 작았을 때 레벨을 낮추는 것. 5개 게이트를 전부 통과해야만 허용되며 L2/L3에서 L0로 바로 내리는 것은 금지."},
+  {t:"검증", en:"verification", d:"'계획한 걸 제대로 만들었나?'를 확인. 가능하면 자동화하고 합격/불합격이 명확하다. 변경된 동작을 직접 호출해 본다."},
+  {t:"검수", en:"validation", d:"'사용자가 원한 게 맞는지 확인' — 사용자 목표에 맞는 올바른 걸 만들었나. 테스트 통과만으로는 검수가 아니다."},
+  {t:"정합성", en:"alignment", d:"이번 작업 결과가 상위 계획에 주는 영향을 정리하고 딱 하나의 결론(no_change 등)을 고르는 일."},
+  {t:"핸드오프", en:"handoff", d:"다음 세션·다음 사람이 바로 이어받을 수 있게 남기는 인수인계. 요약이 아니라 재개 계약이다."},
+  {t:"재개 계약", en:"resume contract", d:"핸드오프의 성격. 어디까지 했고 무엇을 확인했고 다음에 뭘 할지(Do Next)와 건드리지 말 것(Do Not), 딱 하나의 다음 행동까지 담는다."},
+  {t:"증거", en:"evidence", d:"Task·Scope·Wave 완료를 증명하는 아티팩트·명령 결과. 레벨이 오를수록 남겨야 할 증거가 무거워진다."},
+  {t:"Initiative/Wave/Scope/Task", en:"", d:"작업 단위 객체 모델. Initiative(장기 목표) → Wave(역량 마일스톤) → Scope(선택적 수직 슬라이스 묶음) → Task(실행 단위) → Evidence."},
+  {t:"gap", en:"", d:"지금 루프에서 못 끝내 계획·백로그·핸드오프로 옮겨야 할 남은 차이. 지금 바로 잡는 Failure와 구분한다."},
+  {t:"false-pass", en:"거짓 통과", d:"테스트는 통과했지만 목표 자체가 틀린 상태. R5 검수 게이트가 방어하려는 핵심 위험이다."},
+  {t:"Cynefin", en:"", d:"문제 상황을 단순·난해·복잡(Complex)·혼돈으로 나누는 의사결정 프레임워크. Complex 영역은 계획을 미리 확정할 수 없어 탐색이 앞서야 한다 → L3."},
+  {t:"validated-plan", en:"내부 스킬", d:"Level 3에서 이 하네스가 실행을 위임하는 별도 스킬(계획 커널). 외부 URL이 아니라 내부 스킬이다."},
+  {t:"완료 게이트", en:"complete gate", d:"'다 됐다'가 성립하는 조건. 레벨마다 다르며, 필수 증거·정합성 기록이 빠지면 미완료로 떨어진다."},
+  {t:"dogfood", en:"도그푸드", d:"만든 것을 직접 실제로 써 보며 갭을 찾는 검수 방식. 시나리오·벤치마크와 함께 validation 근거가 된다."},
+  {t:"weak evidence", en:"약한 증거", d:"quick check 같은 최소 확인이 빠진 상태. 증거는 있지만 완료로 인정되지 않는다(≠ complete)."},
+  {t:"resume action", en:"재개 액션", d:"핸드오프에 담기는 딱 하나의 다음 행동. continue_current_task·run_verification·close_gap 등에서 하나를 고른다."},
+  {t:"alignment outcome", en:"정합성 결론", d:"정합성 판단의 결과값. no_change·update_next_task·update_task_scope·update_global_gate·update_handoff_only 중 정확히 하나. 겹치면 우선순위 체인으로 하나를 고른다."},
+  {t:"cancelled", en:"취소 종료 상태", d:"포기·대체된 작업의 라이프사이클 종료 상태. complete와 나란한 또 하나의 종점이며, 취소 사유를 alignment note에 기록한다."},
+  {t:"미니 핸드오프", en:"mini handoff", d:"L0/L1 가벼운 작업에 쓰는 4필드 인수인계 — 현재 위치·마지막 완료 액션·Do Next·Do Not. 전체 계약(L2/L3)은 이보다 훨씬 많은 필드를 요구한다."},
+  {t:"sizing accuracy", en:"사이징 정확도", d:"L2 Execution Summary에 남기는 사이징 회고 필드. 처음 매긴 난이도가 맞았는지 right/over/under로 기록해 다음 sizing을 교정한다."}
+];
+
+/* ---------- DATA: FAQ ---------- */
+var FAQ = [
+  {q:"점수가 3인데 스키마를 건드리면 L2인가요 L3인가요?", a:"L2입니다. 스키마·모델·API·계약 변경은 '강제 상향' 조건이라 점수를 무시하고 <b>최소 L2</b>로 올립니다. '최소'라는 말이 핵심이라, 3점 매핑(원래 L2)과 강제 상향이 겹쳐도 결과는 L2죠. L3로 튀려면 여기에 더해 Wave 전체 실행·Complex 성격·'실패하면 상위 계획이 바뀜' 같은 L3 고정 조건이 따로 걸려야 합니다."},
+  {q:"테스트 다 통과했는데 왜 완료가 아니죠?", a:"테스트 통과는 <b>검증(verification)</b>만 끝난 상태거든요. 완료는 검증 + 검수(validation) + 필수 증거 + 정합성 기록 + 핸드오프 갱신이 다 있어야 성립합니다. 특히 L2부터는 '테스트 통과'만으로 완료가 안 됩니다. 도면대로 잘 지었어도 고객이 원한 집이 맞는지(검수)는 따로 확인해야 하니까요."},
+  {q:"핸드오프랑 그냥 요약이랑 뭐가 다른가요?", a:"요약은 '무슨 일이 있었나'를 되돌아보는 글이고, 핸드오프는 '다음 사람이 바로 이어서 일하는' 지시서입니다. 그래서 재개 계약(resume contract)이라 부르죠. 어디까지 했고, 무엇을 확인했고, 남은 gap은 뭐고, 다음에 할 일(Do Next)과 건드리지 말 것(Do Not), 그리고 딱 하나의 다음 행동까지 담깁니다. 다만 무게는 레벨별로 다릅니다 — L0/L1은 4필드짜리 미니 핸드오프(현재 위치·마지막 완료 액션·Do Next·Do Not)면 충분하고, 전체 계약은 L2/L3에서만 요구합니다. 잘 쓴 핸드오프는 다음 사람이 되묻지 않아도 됩니다."},
+  {q:"혼자 하는 작은 작업도 이 절차를 다 돌려야 하나요?", a:"아니요. 전구 하나 갈면서 설계사무소를 부르지는 않죠. 일회성 작은 수정·단일 파일 fix·빠른 질문은 하네스 없이 바로 처리합니다. 이 도구는 여러 세션에 걸친 긴 작업, 난이도를 제대로 따져야 하는 작업, 검증·검수·핸드오프가 중요한 작업에 씁니다."},
+  {q:"검증과 검수, 실무에서 어떻게 구분하나요?", a:"질문이 다릅니다. 검증은 '계획한 걸 제대로 만들었나?' — 치수 맞나, 누수 없나처럼 객관적 합격/불합격이고 자동화가 잘 됩니다. 검수는 '사용자가 원한 게 맞는지' — 도면대로 완벽해도 살아보니 콘센트가 엉뚱한 데 있으면 탈락입니다. 시나리오·도그푸드·수용 기준·사람 리뷰에 연결되죠."},
+  {q:"강제 상향과 조건부 하향이 동시에 걸리면 어떻게 되나요?", a:"강제 상향이 이깁니다. 최종 레벨은 <b>max(점수 레벨, 강제 레벨)</b>이라 둘 중 높은 쪽으로 정해지거든요. 하향의 5개 게이트 중 두 번째가 '강제 상향 조건이 하나도 해당 안 됨'이라, 상향 조건이 하나라도 살아 있으면 애초에 하향 자격이 없습니다. 하향이 가능하더라도 <b>재채점당 1레벨까지</b>만 내릴 수 있고, L2/L3에서 L0로 직행하는 건 금지입니다. 상향은 자동·강제, 하향은 게이트 전부 통과 + 기록이 있어야만 허용됩니다. 근거가 증거가 아니라 추정이면(uncertain) 높은 레벨을 유지합니다."},
+  {q:"Wave랑 Task는 뭐가 다른가요?", a:"크기와 역할이 다릅니다. Wave는 wave goal과 exit gate를 가진 '역량 마일스톤'으로 항상 존재합니다(주방 공사 한 덩어리). Task는 그 안에서 Level 0~3 하네스로 라우팅되는 '실행 단위'예요(싱크대 교체 한 건). 큰 목표 Initiative 안에 Wave가 있고, Wave 안에 (선택적 Scope를 거쳐) Task가 있는 구조입니다. Wave 전체를 한꺼번에 실행하면 강제로 L3가 됩니다."},
+  {q:"이 스킬은 언제 validated-plan을 부르나요?", a:"Level 3일 때입니다. 5~6점이거나, Wave 전체 실행·Complex 성격·'실패하면 상위 계획이 바뀜' 같은 L3 고정 조건에 걸리면, 이 하네스가 직접 실행하지 않고 validated-plan 커널에 실행을 위임합니다. 실패가 상위 계획을 흔들 만큼 무거운 작업이라 전용 계획 커널에 맡기는 거죠. validated-plan은 외부 사이트가 아니라 내부 스킬입니다."},
+  {q:"quick check가 없으면 왜 '완료'가 아니라 '약한 증거'인가요?", a:"L0라도 최소한 '바꾼 게 실제로 되는지' 한 번은 확인해야 하기 때문입니다. quick check가 빠지면 증거가 아예 없는 건 아니지만 완료로 인정하기엔 약하다(weak evidence ≠ complete)고 봅니다. 이때 그 작업은 완료가 아니라 <b>in_progress에 머뭅니다</b> — 완료 선언 자체가 막히죠. 가장 가벼운 작업에도 '됐다'는 최소 근거는 남기라는 뜻입니다."},
+  {q:"Failure랑 Gap은 어떻게 나눠 처리하나요?", a:"Failure는 지금 이 루프 안에서 발견해 바로 잡는 pass/fail 이슈입니다. Gap은 이번 범위 밖이라 계획·백로그·핸드오프로 옮겨야 하는 남은 차이예요(implementation_gap·validation_gap·evidence_gap 등). 지금 현장에서 고칠 것과 다음으로 넘길 것을 구분하는 겁니다."}
+];
+
+/* ---------- render glossary ---------- */
+function renderGloss(filter){
+  filter=(filter||"").trim().toLowerCase();
+  var box=document.getElementById('gloss-list'); box.innerHTML='';
+  GLOSSARY.forEach(function(g){
+    var hay=(g.t+' '+g.en+' '+g.d).toLowerCase();
+    if(filter && hay.indexOf(filter)<0) return;
+    var div=document.createElement('div'); div.className='gloss-item'; div.id='gloss-'+slug(g.t);
+    div.innerHTML='<div class="gt">'+esc(g.t)+(g.en?'<span class="en">'+esc(g.en)+'</span>':'')+'</div><div class="gd">'+esc(g.d)+'</div>';
+    box.appendChild(div);
+  });
+}
+function slug(s){return s.replace(/[^a-zA-Z0-9가-힣]/g,'-').toLowerCase();}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ---------- glossary modal open/close ---------- */
+var glossModal=document.getElementById('gloss-modal');
+function openGloss(term){
+  renderGloss('');
+  glossModal.classList.add('show');
+  document.getElementById('gloss-filter').value='';
+  if(term){
+    var el=document.getElementById('gloss-'+slug(term));
+    if(el){el.style.background='var(--toss-blue-bg)'; el.scrollIntoView({block:'center'}); setTimeout(function(){el.style.background='';},1600);}
+  } else {document.getElementById('gloss-filter').focus();}
+}
+function closeGloss(){glossModal.classList.remove('show');}
+document.getElementById('btn-gloss').onclick=function(){openGloss();};
+document.getElementById('gloss-close').onclick=closeGloss;
+glossModal.onclick=function(e){if(e.target===glossModal)closeGloss();};
+document.getElementById('gloss-filter').oninput=function(e){renderGloss(e.target.value);};
+
+/* ---------- inline term click -> open glossary ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('.term');
+  if(t){e.preventDefault(); openGloss(t.getAttribute('data-term')||t.textContent);}
+});
+
+/* ---------- render FAQ ---------- */
+function renderFAQ(){
+  var box=document.getElementById('faq-list'); if(!box) return;
+  FAQ.forEach(function(f,i){
+    var item=document.createElement('div'); item.className='faq-item';
+    item.innerHTML='<button class="faq-q" aria-expanded="false"><span>'+esc(f.q)+'</span><span class="chev">▾</span></button>'
+      +'<div class="faq-a"><div class="faq-a-inner">'+f.a+'</div></div>';
+    box.appendChild(item);
+  });
+  box.addEventListener('click',function(e){
+    var btn=e.target.closest('.faq-q'); if(!btn) return;
+    var exp=btn.getAttribute('aria-expanded')==='true';
+    btn.setAttribute('aria-expanded',String(!exp));
+    var a=btn.nextElementSibling;
+    a.style.maxHeight=exp?'0':(a.scrollHeight+40)+'px';
+  });
+}
+
+/* ---------- tooltip on [data-tip] ---------- */
+var tipPop=document.getElementById('tip-pop');
+document.addEventListener('mouseover',function(e){
+  var el=e.target.closest('[data-tip]'); if(!el) return;
+  tipPop.textContent=el.getAttribute('data-tip');
+  var r=el.getBoundingClientRect();
+  tipPop.style.left=Math.min(Math.max(r.left,8),window.innerWidth-290)+'px';
+  tipPop.style.top=(r.bottom+8)+'px';
+  tipPop.classList.add('show');
+});
+document.addEventListener('mouseout',function(e){
+  if(e.target.closest('[data-tip]')) tipPop.classList.remove('show');
+});
+
+/* ---------- theme ---------- */
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('btn-theme').textContent=t==='dark'?'☀️':'🌙';
+  try{localStorage.setItem('dh-theme',t);}catch(e){}
+}
+(function(){var s='light';try{s=localStorage.getItem('dh-theme')||'light';}catch(e){} setTheme(s);})();
+document.getElementById('btn-theme').onclick=function(){
+  setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+};
+
+/* ---------- progress bar + toc active ---------- */
+var pbar=document.getElementById('progress-bar');
+var tocLinks=Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+function onScroll(){
+  var h=document.documentElement;
+  var sc=h.scrollTop||document.body.scrollTop;
+  var max=h.scrollHeight-h.clientHeight;
+  pbar.style.width=(max>0?(sc/max*100):0)+'%';
+  var cur=null;
+  document.querySelectorAll('section[id], div[id="hero"]').forEach(function(sec){
+    if(sec.getBoundingClientRect().top<120) cur=sec.id;
+  });
+  tocLinks.forEach(function(a){a.classList.toggle('active',a.getAttribute('href')==='#'+cur);});
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+
+/* ---------- bookmark ---------- */
+document.getElementById('btn-bookmark').onclick=function(){
+  try{localStorage.setItem('dh-bookmark',String(window.scrollY)); toast('🔖 현재 위치를 저장했어요');}catch(e){toast('저장 실패');}
+};
+(function(){
+  try{var b=localStorage.getItem('dh-bookmark');
+    if(b && Number(b)>200){setTimeout(function(){toast('🔖 저장한 위치가 있어요 — B로 이동',3200); window.__bm=Number(b);},900);}
+  }catch(e){}
+})();
+
+/* ---------- toast ---------- */
+var toastEl=document.getElementById('toast'), toastTimer;
+function toast(msg,ms){toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){toastEl.classList.remove('show');},ms||2200);}
+
+/* ---------- search highlight ---------- */
+var searchInput=document.getElementById('search-input');
+function clearHL(){
+  document.querySelectorAll('main .hl').forEach(function(m){
+    var p=m.parentNode; p.replaceChild(document.createTextNode(m.textContent),m); p.normalize();
+  });
+}
+function doSearch(q){
+  clearHL();
+  q=q.trim(); if(q.length<3){return;}
+  var rx=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+  var main=document.getElementById('main');
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    if(!n.nodeValue.trim())return NodeFilter.FILTER_REJECT;
+    if(n.parentNode.closest('script,style,.faq-a'))return NodeFilter.FILTER_REJECT;
+    return rx.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+  }});
+  var nodes=[],n; while(n=walker.nextNode())nodes.push(n);
+  var first=null;
+  nodes.forEach(function(node){
+    var span=document.createElement('span');
+    span.innerHTML=esc(node.nodeValue).replace(rx,function(m){return '<span class="hl">'+m+'</span>';});
+    node.parentNode.replaceChild(span,node);
+    if(!first)first=span.querySelector('.hl');
+  });
+  if(first)first.scrollIntoView({block:'center',behavior:'smooth'});
+}
+var stimer;
+searchInput.addEventListener('input',function(e){clearTimeout(stimer); var v=e.target.value; stimer=setTimeout(function(){doSearch(v);},250);});
+
+/* ---------- keyboard shortcuts ---------- */
+document.addEventListener('keydown',function(e){
+  if(/input|textarea/i.test(document.activeElement.tagName)){
+    if(e.key==='Escape'){document.activeElement.blur();}
+    return;
+  }
+  var k=e.key.toLowerCase();
+  if(k==='g'){openGloss();}
+  else if(k==='t'){document.getElementById('btn-theme').click();}
+  else if(k==='b'){
+    if(window.__bm){window.scrollTo({top:window.__bm,behavior:'smooth'}); toast('🔖 저장한 위치로 이동');}
+    else{document.getElementById('btn-bookmark').click();}
+  }
+  else if(e.key==='Escape'){closeGloss();}
+});
+
+/* ---------- self-diagnosis ---------- */
+function initDiag(){
+  var form=document.getElementById('diag-form'); if(!form) return;
+  var btn=document.getElementById('diag-btn'), res=document.getElementById('diag-result');
+  btn.onclick=function(){
+    var boxes=form.querySelectorAll('input[type=checkbox]');
+    var score=0; boxes.forEach(function(b){if(b.checked)score++;});
+    var grade,msg,color;
+    if(score<=1){grade='Level 0~1 감각'; color='var(--success)'; msg='지금 다루는 일은 대체로 가볍게 굴려도 됩니다. quick check나 짧은 계획 정도면 충분한 크기예요. 다만 스키마·API·사용자 대면 변경이 하나라도 끼면 강제 상향을 잊지 마세요.';}
+    else if(score<=3){grade='Level 2 감각'; color='var(--toss-blue)'; msg='검증과 검수를 분리해서 남겨야 하는 무게입니다. lightweight.md 한 파일에 Task Plan·Verification/Validation·Execution Summary·Alignment Note 네 섹션을 담고, Alignment Note 섹션이 빠지면 미완료로 떨어집니다. R4·R5가 하나라도 걸리면 점수와 무관하게 여기(최소 L2)로 강제 상향됩니다.';}
+    else{grade='Level 3 감각'; color='var(--danger)'; msg='validated-plan 커널에 위임할 무게입니다. 실패가 상위 계획을 흔들 수 있으니 full 아티팩트 세트에 execution-review·alignment-review까지 갖추세요.';}
+    res.innerHTML='<div class="grade" style="color:'+color+'">'+grade+' (체크 '+score+'개)</div><p style="margin:8px 0 0">'+msg+'</p>';
+    res.classList.add('show'); res.scrollIntoView({block:'nearest',behavior:'smooth'});
+  };
+}
+
+/* ---------- init after DOM ---------- */
+document.addEventListener('DOMContentLoaded',function(){
+  renderFAQ(); initDiag(); onScroll();
+});
+</script>
+</body>
+</html>

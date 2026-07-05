@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>validated-plan 스킬 정리 — 계획과 채점표를 함께 키우는 루프</title>
+<style>
+:root{
+  --toss-blue:#3182F6; --toss-blue-dark:#1B64DA; --toss-blue-bg:#E8F3FF;
+  --bg:#FFFFFF; --surface:#F2F4F6; --bg-elevated:#FFFFFF;
+  --text-strong:#191F28; --text:#333D4B; --text-weak:#6B7684; --text-disabled:#8B95A1;
+  --border:#E5E8EB; --success:#15803D; --warning:#F59E0B; --danger:#F04452;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
+  --r-sm:8px; --r-md:12px; --r-card:20px; --r-pill:999px;
+  --shadow-card:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.04);
+  --ease:cubic-bezier(.25,.46,.45,.94);
+  --maxw:800px;
+}
+[data-theme="dark"]{
+  --toss-blue:#4593FC; --toss-blue-dark:#3182F6; --toss-blue-bg:#1A2733;
+  --bg:#17171C; --surface:#202027; --bg-elevated:#26262C;
+  --text-strong:#F2F4F6; --text:#D1D6DB; --text-weak:#8B95A1; --text-disabled:#6B7684;
+  --border:#2E2E36; --success:#4ADE80; --warning:#FBBF24; --danger:#F87171;
+  --shadow-card:0 1px 3px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.2);
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,sans-serif;
+  font-size:16px; line-height:1.7; letter-spacing:-0.01em; word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+  transition:background .3s var(--ease), color .3s var(--ease);
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important; scroll-behavior:auto!important;}}
+
+/* progress bar */
+#progress-bar{position:fixed; top:0; left:0; height:3px; width:0; background:var(--toss-blue); z-index:200; transition:width .1s linear;}
+
+/* top bar */
+#topbar{position:fixed; top:0; left:0; right:0; height:56px; background:var(--bg-elevated); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:var(--s3); padding:0 var(--s4); z-index:150;}
+#topbar .brand{font-weight:700; color:var(--text-strong); font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+#topbar .spacer{flex:1;}
+.icon-btn{background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:var(--r-sm); padding:6px 10px; font-size:13px; cursor:pointer; white-space:nowrap; transition:background .2s var(--ease), transform .2s var(--ease);}
+.icon-btn:hover{background:var(--toss-blue-bg); transform:translateY(-1px);}
+#search-input{background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:var(--r-pill); padding:7px 14px; font-size:13px; width:150px; transition:width .2s var(--ease), border-color .2s var(--ease); font-family:inherit;}
+#search-input:focus{outline:none; border-color:var(--toss-blue); width:200px;}
+@media(max-width:600px){#search-input{width:90px;} #search-input:focus{width:120px;} #topbar .brand{font-size:13px;}}
+
+/* layout */
+.layout{display:flex; gap:var(--s6); max-width:1120px; margin:0 auto; padding:0 var(--s4);}
+#toc{position:sticky; top:72px; align-self:flex-start; width:230px; max-height:calc(100vh - 96px); overflow-y:auto; padding:var(--s4) 0; flex-shrink:0;}
+#toc h4{font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-weak); margin:0 0 var(--s3);}
+#toc a{display:block; color:var(--text-weak); text-decoration:none; font-size:13.5px; padding:6px var(--s3); border-radius:var(--r-sm); border-left:2px solid transparent; transition:color .2s var(--ease), background .2s var(--ease);}
+#toc a:hover{color:var(--text-strong); background:var(--surface);}
+#toc a.active{color:var(--toss-blue); border-left-color:var(--toss-blue); font-weight:600;}
+@media(max-width:960px){#toc{display:none;}}
+
+main{flex:1; min-width:0; max-width:var(--maxw); margin:0 auto; padding:var(--s7) 0 var(--s9);}
+
+/* headings */
+h1{font-size:clamp(28px,5vw,44px); font-weight:700; line-height:1.3; letter-spacing:-0.02em; color:var(--text-strong); margin:0 0 var(--s4);}
+section>h2{font-size:clamp(24px,3.5vw,30px); font-weight:700; line-height:1.35; color:var(--text-strong); margin:0 0 var(--s4); scroll-margin-top:72px;}
+h3{font-size:20px; font-weight:600; color:var(--text-strong); margin:var(--s6) 0 var(--s3);}
+h4{font-size:16px; font-weight:600; color:var(--text-strong);}
+p{margin:0 0 var(--s4);}
+a{color:var(--toss-blue); text-decoration:none;}
+a:hover{text-decoration:underline;}
+strong{color:var(--text-strong); font-weight:600;}
+code{background:var(--surface); border-radius:var(--r-sm); padding:1px 6px; font-size:13.5px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--text-strong);}
+section{margin-bottom:var(--s8); scroll-margin-top:72px;}
+.sec-num{display:inline-block; font-size:13px; font-weight:700; color:var(--toss-blue); background:var(--toss-blue-bg); border-radius:var(--r-pill); padding:2px 12px; margin-bottom:var(--s3);}
+.lead{font-size:18px; color:var(--text); margin-bottom:var(--s5);}
+ul,ol{padding-left:var(--s5);} li{margin-bottom:var(--s2);}
+
+/* cards */
+.card{background:var(--surface); border-radius:var(--r-card); padding:var(--s5); box-shadow:var(--shadow-card); margin:var(--s4) 0;}
+
+/* hero */
+.hero{padding:var(--s6) 0 var(--s5);}
+.hero .kicker{color:var(--toss-blue); font-weight:700; font-size:14px; letter-spacing:.02em; margin-bottom:var(--s3);}
+.hero .concl{font-size:clamp(20px,3vw,26px); line-height:1.5; color:var(--text-strong); font-weight:600; margin:var(--s4) 0 var(--s6);}
+.metrics{display:grid; grid-template-columns:repeat(4,1fr); gap:var(--s3);}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,1fr);}}
+.metric{background:var(--surface); border-radius:var(--r-card); padding:var(--s5) var(--s4); text-align:center; box-shadow:var(--shadow-card);}
+.metric .num{font-size:clamp(32px,6vw,40px); font-weight:700; color:var(--toss-blue); font-variant-numeric:tabular-nums; line-height:1;}
+.metric .lbl{font-size:13px; color:var(--text-weak); margin-top:var(--s2); line-height:1.4;}
+
+/* tldr */
+.tldr{background:var(--toss-blue-bg); border-radius:var(--r-card); padding:var(--s5) var(--s5) var(--s4); margin:var(--s5) 0 var(--s6);}
+.tldr h2{font-size:18px; margin:0 0 var(--s3); color:var(--text-strong); display:flex; align-items:center; gap:var(--s2);}
+.tldr ol{margin:0; padding-left:var(--s5);}
+.tldr li{margin-bottom:var(--s2);}
+
+/* first-visitor guide */
+.guide{border:1px dashed var(--border); border-radius:var(--r-card); padding:var(--s4) var(--s5); margin:var(--s5) 0; background:var(--bg-elevated); font-size:14.5px; color:var(--text-weak);}
+.guide strong{color:var(--text);}
+
+/* home callout */
+.home-callout{background:var(--toss-blue-bg); border-radius:var(--r-card); padding:var(--s5); margin:var(--s5) 0; position:relative;}
+.home-callout .hc-head{display:flex; align-items:center; gap:var(--s2); font-weight:700; color:var(--toss-blue-dark); font-size:15px; margin-bottom:var(--s3);}
+.home-callout .hc-icon{font-size:20px;}
+.home-callout p{margin:0; color:var(--text);}
+.home-callout .eg{display:block; margin-top:var(--s3); padding-top:var(--s3); border-top:1px solid rgba(49,130,246,.15); font-size:14px; color:var(--text-weak);}
+.home-callout .eg b{color:var(--toss-blue-dark);}
+
+/* note / warn callouts */
+.note{border-left:3px solid var(--toss-blue); background:var(--surface); border-radius:0 var(--r-md) var(--r-md) 0; padding:var(--s3) var(--s4); margin:var(--s4) 0; font-size:15px;}
+.warn{border-left:3px solid var(--warning); background:var(--surface); border-radius:0 var(--r-md) var(--r-md) 0; padding:var(--s3) var(--s4); margin:var(--s4) 0; font-size:15px;}
+.warn strong{color:var(--warning);}
+
+/* tables */
+.table-wrap{overflow-x:auto; margin:var(--s4) 0; border-radius:var(--r-md);}
+table{border-collapse:collapse; width:100%; font-size:14.5px; background:var(--bg-elevated); border-radius:var(--r-md); overflow:hidden;}
+th,td{text-align:left; padding:var(--s3) var(--s4); border-bottom:1px solid var(--border); vertical-align:top;}
+th{background:var(--surface); color:var(--text-strong); font-weight:600; font-size:13.5px; white-space:nowrap;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--toss-blue-bg);}
+td .lvl{font-weight:700; color:var(--toss-blue);}
+.map-ok{color:var(--success); font-weight:700;}
+.pass{color:var(--success); font-weight:700;} .fail{color:var(--danger); font-weight:700;}
+
+/* glossary term inline */
+.term{color:var(--toss-blue); border-bottom:1px dashed var(--toss-blue); cursor:help; font-weight:500;}
+
+/* tooltip cells */
+[data-tip]{position:relative; cursor:help;}
+.tip-pop{position:fixed; z-index:300; background:var(--text-strong); color:var(--bg); padding:8px 12px; border-radius:var(--r-sm); font-size:13px; max-width:300px; line-height:1.5; box-shadow:var(--shadow-card); pointer-events:none; opacity:0; transition:opacity .15s var(--ease);}
+.tip-pop.show{opacity:1;}
+
+/* step flow (10 step / 3 phase backbone) */
+.phase{border-radius:var(--r-card); padding:var(--s4) var(--s4) var(--s2); margin:var(--s4) 0; background:var(--surface);}
+.phase-head{display:flex; align-items:baseline; gap:var(--s3); flex-wrap:wrap; margin-bottom:var(--s3);}
+.phase-tag{font-size:12px; font-weight:700; color:#fff; background:var(--toss-blue); border-radius:var(--r-pill); padding:3px 12px; white-space:nowrap;}
+.phase-tag.p0{background:var(--text-weak);} .phase-tag.p2{background:var(--toss-blue-dark);}
+.phase-name{font-weight:700; color:var(--text-strong); font-size:15px;}
+.phase-range{font-size:13px; color:var(--text-weak);}
+.step{display:flex; gap:var(--s3); padding:var(--s3) 0; border-bottom:1px solid var(--border);}
+.step:last-child{border-bottom:none;}
+.step .snum{flex-shrink:0; width:40px; height:40px; border-radius:var(--r-md); background:var(--bg-elevated); border:1.5px solid var(--border); display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--toss-blue); font-size:14px;}
+.step.core .snum{border-color:var(--toss-blue); background:var(--toss-blue-bg);}
+.step .sbody{flex:1; min-width:0;}
+.step .stitle{font-weight:600; color:var(--text-strong); font-size:15px;}
+.step .srole{display:inline-block; font-size:11.5px; font-weight:600; color:var(--toss-blue-dark); background:var(--toss-blue-bg); border-radius:var(--r-pill); padding:1px 9px; margin-left:6px; vertical-align:middle; white-space:nowrap;}
+.step .sdesc{font-size:14px; color:var(--text); margin-top:2px;}
+.step .sfile{font-size:12.5px; color:var(--text-weak); margin-top:3px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
+
+/* linear flow chips (Clarify / value chain) */
+.flow{display:flex; flex-direction:column; align-items:center; gap:0; margin:var(--s5) 0;}
+.flow-node{background:var(--bg-elevated); border:1.5px solid var(--border); border-radius:var(--r-md); padding:var(--s3) var(--s4); text-align:center; max-width:520px; width:100%; box-shadow:var(--shadow-card);}
+.flow-node .fn-title{font-weight:600; color:var(--text-strong); font-size:15px;}
+.flow-node .fn-sub{font-size:13px; color:var(--text-weak); margin-top:2px;}
+.flow-node.accent{border-color:var(--toss-blue); background:var(--toss-blue-bg);}
+.flow-arrow{color:var(--text-disabled); font-size:20px; line-height:1; padding:var(--s2) 0;}
+
+/* chips row (pipeline chain) */
+.chips{display:flex; align-items:center; gap:var(--s2); flex-wrap:wrap; margin:var(--s4) 0;}
+.chip{background:var(--surface); border:1px solid var(--border); border-radius:var(--r-pill); padding:6px 14px; font-size:13.5px; color:var(--text); font-weight:500;}
+.chip.accent{background:var(--toss-blue-bg); color:var(--toss-blue-dark); border-color:transparent; font-weight:600;}
+.chip.opt{border-style:dashed; color:var(--text-weak);}
+.chip-arr{color:var(--text-disabled);}
+
+/* axis cards (meta-validation 4 axes) */
+.axis-row{display:grid; grid-template-columns:repeat(4,1fr); gap:var(--s3); margin:var(--s4) 0;}
+@media(max-width:720px){.axis-row{grid-template-columns:repeat(2,1fr);}}
+.axis-card{background:var(--bg-elevated); border:1.5px solid var(--border); border-radius:var(--r-md); padding:var(--s4); box-shadow:var(--shadow-card);}
+.axis-card.gate{border-color:var(--warning);}
+.axis-card .ax-k{font-size:12px; font-weight:700; color:var(--toss-blue); letter-spacing:.02em;}
+.axis-card.gate .ax-k{color:var(--warning);}
+.axis-card .ax-t{font-size:15px; font-weight:700; color:var(--text-strong); margin:2px 0 4px;}
+.axis-card .ax-d{font-size:13px; color:var(--text-weak); line-height:1.5;}
+
+/* two-layer validation stack */
+.layer{border-radius:var(--r-md); padding:var(--s4); margin:var(--s3) 0; border:1.5px solid var(--border); background:var(--bg-elevated);}
+.layer.struct{border-color:var(--warning);}
+.layer.result{border-color:var(--toss-blue);}
+.layer .ly-h{font-weight:700; color:var(--text-strong); font-size:15px; margin-bottom:var(--s2); display:flex; align-items:center; gap:var(--s2);}
+.layer.struct .ly-h .tagpill{background:var(--warning);}
+.layer.result .ly-h .tagpill{background:var(--toss-blue);}
+.tagpill{font-size:11px; font-weight:700; color:#fff; border-radius:var(--r-pill); padding:1px 9px;}
+.gate-arrow{text-align:center; color:var(--warning); font-size:13px; font-weight:600; margin:var(--s2) 0;}
+
+/* tag legend (Core/Shell/Check) */
+.tag-legend{display:flex; gap:var(--s3); flex-wrap:wrap; margin:var(--s4) 0;}
+.tag-legend .tl-item{flex:1; min-width:160px; background:var(--surface); border-radius:var(--r-md); padding:var(--s3) var(--s4);}
+.tl-item .tl-tag{font-size:12px; font-weight:700; border-radius:var(--r-sm); padding:1px 8px; color:#fff;}
+.tl-tag.core{background:var(--toss-blue);} .tl-tag.shell{background:var(--text-weak);} .tl-tag.check{background:var(--success);}
+.tl-item .tl-d{font-size:13.5px; color:var(--text); margin-top:6px;}
+
+/* testset shape mini table */
+.tset{display:grid; grid-template-columns:repeat(5,1fr); gap:var(--s2); margin:var(--s3) 0;}
+@media(max-width:600px){.tset{grid-template-columns:repeat(2,1fr);}}
+.tset .tcell{border-radius:var(--r-sm); padding:var(--s3) var(--s2); text-align:center; font-size:12.5px; font-weight:600;}
+.tset .tcell.p{background:rgba(21,128,61,.12); color:var(--success);}
+.tset .tcell.b{background:rgba(245,158,11,.14); color:var(--warning);}
+.tset .tcell.f{background:rgba(240,68,82,.12); color:var(--danger);}
+.tset .tcell small{display:block; font-weight:400; color:var(--text-weak); font-size:11px; margin-top:2px;}
+
+/* self-diagnosis */
+.diag{background:var(--surface); border-radius:var(--r-card); padding:var(--s5); margin:var(--s4) 0;}
+.diag label{display:flex; align-items:flex-start; gap:var(--s3); padding:var(--s3) 0; cursor:pointer; font-size:15px; border-bottom:1px solid var(--border);}
+.diag label:last-of-type{border-bottom:none;}
+.diag input[type=checkbox]{width:20px; height:20px; margin-top:2px; accent-color:var(--toss-blue); flex-shrink:0;}
+.diag-result{margin-top:var(--s4); padding:var(--s4); border-radius:var(--r-md); background:var(--bg-elevated); font-size:15px; display:none;}
+.diag-result.show{display:block;}
+.diag-result .grade{font-size:20px; font-weight:700;}
+
+/* FAQ accordion */
+.faq-item{border-bottom:1px solid var(--border);}
+.faq-q{width:100%; text-align:left; background:none; border:none; padding:var(--s4) 0; font-size:16px; font-weight:600; color:var(--text-strong); cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:var(--s3); font-family:inherit;}
+.faq-q .chev{color:var(--toss-blue); transition:transform .2s var(--ease); flex-shrink:0;}
+.faq-q[aria-expanded="true"] .chev{transform:rotate(180deg);}
+.faq-a{max-height:0; overflow:hidden; transition:max-height .3s var(--ease); font-size:15px; color:var(--text);}
+.faq-a .faq-a-inner{padding:0 0 var(--s4);}
+
+/* glossary modal */
+.modal-back{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:400; display:none; align-items:flex-start; justify-content:center; padding:var(--s7) var(--s4);}
+.modal-back.show{display:flex;}
+.modal{background:var(--bg-elevated); border-radius:var(--r-card); max-width:640px; width:100%; max-height:80vh; overflow-y:auto; box-shadow:var(--shadow-card); padding:var(--s5);}
+.modal h3{margin-top:0;}
+.modal .close{float:right; background:var(--surface); border:none; border-radius:var(--r-sm); width:32px; height:32px; font-size:18px; cursor:pointer; color:var(--text);}
+.gloss-search{width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); color:var(--text); font-size:14px; margin-bottom:var(--s4); font-family:inherit;}
+.gloss-search:focus{outline:none; border-color:var(--toss-blue);}
+.gloss-item{padding:var(--s3) 0; border-bottom:1px solid var(--border);}
+.gloss-item:last-child{border-bottom:none;}
+.gloss-item .gt{font-weight:700; color:var(--text-strong);}
+.gloss-item .gt .en{font-weight:400; color:var(--text-weak); font-size:13px; margin-left:6px;}
+.gloss-item .gd{font-size:14px; color:var(--text); margin-top:2px;}
+
+/* highlight search */
+.hl{background:var(--warning); color:#191F28; border-radius:3px; padding:0 2px;}
+
+/* version badge */
+.vbadge{display:inline-block; background:var(--toss-blue-bg); color:var(--toss-blue-dark); border-radius:var(--r-pill); padding:0 7px; font-size:11px; font-weight:700; letter-spacing:.02em; vertical-align:middle; margin-left:4px; white-space:nowrap;}
+
+/* toast */
+#toast{position:fixed; bottom:var(--s5); left:50%; transform:translateX(-50%) translateY(20px); background:var(--text-strong); color:var(--bg); padding:12px 20px; border-radius:var(--r-pill); font-size:14px; opacity:0; pointer-events:none; transition:opacity .25s var(--ease), transform .25s var(--ease); z-index:500;}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+footer{border-top:1px solid var(--border); margin-top:var(--s8); padding-top:var(--s5); color:var(--text-weak); font-size:13.5px;}
+.kbd{display:inline-block; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:1px 7px; font-size:12px; font-family:inherit; color:var(--text);}
+</style>
+</head>
+<body>
+<div id="progress-bar"></div>
+
+<div id="topbar">
+  <button class="icon-btn" id="btn-gloss" title="용어집 (G)">📖 용어집</button>
+  <span class="brand">validated-plan 정리</span>
+  <span class="spacer"></span>
+  <input id="search-input" type="text" placeholder="🔍 검색 (3자+)" aria-label="본문 검색">
+  <button class="icon-btn" id="btn-bookmark" title="북마크 (B)">🔖</button>
+  <button class="icon-btn" id="btn-theme" title="다크 모드 (T)">🌙</button>
+</div>
+
+<div class="layout">
+  <nav id="toc">
+    <h4>목차</h4>
+    <a href="#hero">개요</a>
+    <a href="#tldr">3분 요약</a>
+    <a href="#s3">1. 왜 이렇게 하나</a>
+    <a href="#s4">2. 10 Step / 3 Phase</a>
+    <a href="#s5">3. Step 0 나선형 Clarify</a>
+    <a href="#s6">4. Core/Shell/Check</a>
+    <a href="#s7">5. 두 층 검증</a>
+    <a href="#s8">6. 메타 검증</a>
+    <a href="#s9">7. Step 5 구조 검증</a>
+    <a href="#s10">8. 자기 완결적 Plan v2</a>
+    <a href="#s11">9. harness·이식성</a>
+    <a href="#diag-sec">자가진단</a>
+    <a href="#faq-sec">FAQ</a>
+    <a href="#map-sec">섹션 매핑</a>
+  </nav>
+
+  <main id="main">
+    <!-- HERO -->
+    <div id="hero" class="hero">
+      <div class="kicker">validated-plan 스킬</div>
+      <h1>계획과 채점표를 함께 키우는 루프</h1>
+      <p class="concl">계획(Plan)과 그 계획을 채점할 기준(Validation)을 <strong>함께</strong> 성숙시킨 뒤, 계획을 실행하고 그 기준으로 검사해 빈틈(Gap)을 메우는 자기강화 루프. 특이점은 — 채점 기준이 제대로 된 기준인지 다시 검사하는 “메타 검증”까지 한다는 것.</p>
+      <div class="metrics">
+        <div class="metric"><div class="num">10</div><div class="lbl">Step</div></div>
+        <div class="metric"><div class="num">3</div><div class="lbl">Phase</div></div>
+        <div class="metric"><div class="num">17</div><div class="lbl">메타 검증 항목</div></div>
+        <div class="metric"><div class="num">15</div><div class="lbl">검증 항목 (3기준×5테스트)</div></div>
+      </div>
+    </div>
+    <!-- TLDR -->
+    <div id="tldr" class="tldr">
+      <h2>⚡ 3분 요약</h2>
+      <ol>
+        <li><strong>계획과 채점 기준을 따로 만들지 않고 <span class="term" data-term="Clarify">함께</span> 성숙시킨다.</strong> 실행 전에 “무엇이 됐다는 건지”를 먼저 못박아 두는 게 이 스킬의 뼈대다.</li>
+        <li><strong>채점 기준 자체를 다시 검사하는 <span class="term" data-term="메타 검증">메타 검증</span>이 특이점이다.</strong> 허술한 채점표는 나쁜 계획도 통과시키니까, 채점표를 채점한다.</li>
+        <li><strong>계획의 각 Step에 <span class="term" data-term="Core/Shell/Check">Core·Shell·Check</span> 태그를 붙이고, 판단·품질이 걸린 Core Step이 최소 1개 있어야 한다.</strong> 0개면 계획을 반려한다.</li>
+        <li><strong>실행이 끝이 아니다.</strong> 실행 결과를 검증 기준으로 재보고, 못 미친 빈틈(<span class="term" data-term="Gap">Gap</span>)을 보완 계획으로 메워 완주한다.</li>
+        <li><strong>이 스킬은 <span class="term" data-term="development-harness">development-harness</span>의 가장 무거운 Level 3 실행 커널이다.</strong> 순정 Claude Code에서 외부 플러그인 없이 굴러간다.</li>
+      </ol>
+    </div>
+
+    <!-- GUIDE -->
+    <div class="guide">
+      📖 <strong>이 문서 읽는 법.</strong> 각 섹션은 기술 설명이 먼저 나오고, 끝에 <strong>🏠 비개발자가 이해한다면?</strong> 카드로 ‘설계사무소·공사’ 비유를 붙였어요. 개발 배경이 없다면 🏠 카드부터 훑어도 전체 그림이 잡힙니다. 위쪽 <span class="kbd">📖 용어집</span>(단축키 <span class="kbd">G</span>)에서 낯선 용어를 바로 찾아볼 수 있고, <span class="kbd">🔍</span> 검색·<span class="kbd">🔖</span> 북마크(<span class="kbd">B</span>)·<span class="kbd">🌙</span> 다크 모드(<span class="kbd">T</span>)도 함께 씁니다. 파란 점선 용어는 눌러 뜻을 볼 수 있어요.
+    </div>
+    <div class="guide">
+      🧩 <strong>순정 Claude Code에서 동작합니다</strong> (2026-07-03, v0.3.0). 외부 플러그인(OMC) 없이 내장 기능만으로 굴러가며, 팀 마켓플레이스 플러그인으로도 배포됩니다. 자세한 내용은 <a href="#s11">§9 harness와의 관계와 이식성</a>.
+    </div>
+    <!-- SECTION 1: 왜 이렇게 하나 -->
+    <section id="s3">
+      <span class="sec-num">01</span>
+      <h2>왜 이렇게 하나 (핵심 아이디어)</h2>
+      <p class="lead">보통은 계획만 짜고 바로 실행한다. 그러면 “무엇이 됐다는 건지”가 애매하게 남는다.</p>
+
+      <p>계획을 세우고 곧장 실행하면, 일이 끝났을 때 잘된 건지 판단할 잣대가 없다. 결국 “그럭저럭 된 것 같다”는 느낌으로 넘어간다. validated-plan은 이 지점을 정면으로 다룬다 — <strong>계획과 함께 그 계획을 채점할 기준(Validation)을 만들어서, ‘됐다’의 정의를 실행 전에 먼저 못박는다.</strong></p>
+
+      <p>그런데 여기서 한 번 더 의심한다. 채점 기준 자체가 허술하면 어떻게 될까? 모호한 잣대(“충분히 잘 됐으면 통과”)나 핵심을 비켜 간 잣대는, 나쁜 계획도 그냥 통과시킨다. 그래서 이 스킬은 <strong><span class="term" data-term="메타 검증">메타 검증</span> — 채점 기준이 제대로 된 기준인지 다시 검사하는 단계</strong>를 넣는다. 채점표를 채점하는 셈이다.</p>
+
+      <p>정리하면 세 겹이다. ① 계획을 짠다 → ② 그 계획을 채점할 기준을 짠다 → ③ 그 채점 기준이 멀쩡한지 또 검사한다. 이렇게 다져진 계획과 기준으로 실행한 뒤, 결과를 그 기준으로 재보고 모자란 빈틈(<span class="term" data-term="Gap">Gap</span>)을 메워 완주한다.</p>
+
+      <div class="chips">
+        <span class="chip accent" data-tip="planner가 설계하는 실행 계획. 핵심 난이도를 짚고 Core Step으로 분석 프레임워크를 넣는다.">① 계획</span><span class="chip-arr">→</span>
+        <span class="chip accent" data-tip="critic이 뽑는 채점표. 구조 기준(계획 완전성)과 결과 기준(결과물 품질) 두 층으로 나뉜다.">② 채점 기준</span><span class="chip-arr">→</span>
+        <span class="chip accent" data-tip="architect가 채점표 자체를 17개 기준(4축)으로 검사한다. 허술한 채점표를 걸러낸다.">③ 메타 검증(채점 기준을 검사)</span><span class="chip-arr">→</span>
+        <span class="chip" data-tip="오케스트레이터가 계획을 순서대로 구현한다. 같은 실패 2번이면 중단하고 보고.">실행</span><span class="chip-arr">→</span>
+        <span class="chip" data-tip="실행 결과를 채점표로 재봤을 때 못 미친 빈틈. 보완 계획으로 메운다.">Gap 보완</span>
+      </div>
+
+      <div class="note">한 문장 요약 — <strong>계획과 채점표를 같이 키우고, 채점표까지 채점한 다음, 실행하고, 빈틈을 메운다.</strong></div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>집을 지을 때 도면(Plan)만 그리고 바로 착공하면, 다 짓고 나서 “이게 잘 지은 집인가?”를 판단할 기준이 없습니다. 그래서 도면과 함께 <strong>준공검사 기준표(Validation)</strong>를 미리 만들어 ‘완공’의 정의를 못박아 두죠. 여기에 한 걸음 더 나아가, 그 검사 기준표가 제대로 된 기준인지를 감리가 다시 점검합니다(메타 검증). 검사 기준표에 ‘튼튼하게 잘 시공’ 같은 애매한 항목만 있으면 부실 공사도 통과되니까요.</p>
+        <span class="eg">예: 도면·검사표를 함께 준비하고 → 감리가 검사표를 검토해 애매한 항목을 수치 기준으로 바꾼 뒤 → 착공 → 준공검사에서 나온 미비점(<b>Gap</b>)을 보완해 마무리.</span>
+      </div>
+    </section>
+    <!-- SECTION 2: 10 Step / 3 Phase backbone -->
+    <section id="s4">
+      <span class="sec-num">02</span>
+      <h2>전체 흐름: 10 Step / 3 Phase</h2>
+      <p class="lead">이 스킬의 뼈대. 열 개의 Step이 세 개의 Phase로 묶인다. 각 Step에는 한 줄 목적, 그 일을 맡는 <span class="term" data-term="planner">역할</span>, 남기는 산출물 파일이 붙는다.</p>
+
+      <div class="phase">
+        <div class="phase-head"><span class="phase-tag p0" data-tip="의도 파악 단계. 계획을 짜기 전에 무엇을·왜·성공 기준·제약을 확정한다.">Phase 0</span><span class="phase-name">Clarify</span><span class="phase-range">Step 0 · 무엇을 원하는지부터 확정</span></div>
+        <div class="step">
+          <div class="snum">0</div>
+          <div class="sbody">
+            <div class="stitle">나선형 Clarify<span class="srole">오케스트레이터 직접</span></div>
+            <div class="sdesc">목표·이유·성공 기준·제약이 얼마나 뚜렷한지 보고 질문 깊이(<span class="term" data-term="Depth">Depth</span>)를 정해 캐묻는다. 요청이 이미 명확하면 얕게, 흐릿하면 깊게.</div>
+            <div class="sfile">→ clarify-result.md</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-head"><span class="phase-tag" data-tip="계획과 채점 기준을 함께 성숙시키는 단계. 이 스킬의 값이 나오는 핵심 구간이다.">Phase 1</span><span class="phase-name">Plan + Validation 성숙</span><span class="phase-range">Step 1~6 · 계획과 채점표를 함께 다진다</span></div>
+        <div class="step core">
+          <div class="snum">1</div>
+          <div class="sbody">
+            <div class="stitle">Plan v1 설계<span class="srole">planner</span></div>
+            <div class="sdesc"><span class="term" data-term="핵심 난이도">핵심 난이도</span>를 식별하고, 그걸 푸는 <span class="term" data-term="분석 프레임워크">분석 프레임워크</span>를 Core Step으로 넣는다. 모든 Step에 <span class="term" data-term="Core/Shell/Check">Core·Shell·Check</span> 태그. Core는 최소 1개.</div>
+            <div class="sfile">→ plan-v1.md</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="snum">2</div>
+          <div class="sbody">
+            <div class="stitle">Validation v1 생성<span class="srole">critic</span></div>
+            <div class="sdesc">계획을 채점할 기준을 <strong>두 층</strong>으로 뽑는다 — <span class="term" data-term="구조 기준">구조 기준</span>(계획 완전성)과 <span class="term" data-term="결과 기준">결과 기준</span>(결과물 품질). 모호어 금지, 임계값 명시.</div>
+            <div class="sfile">→ validation-v1.md</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="snum">3</div>
+          <div class="sbody">
+            <div class="stitle">메타 검증으로 Validation v1 평가<span class="srole">architect</span></div>
+            <div class="sdesc">채점 기준 자체를 <span class="term" data-term="메타 Validation Set">메타 검증 기준 17개</span>(4축)로 검사한다. 분석·판정만 하고 새 기준을 직접 쓰지는 않는다.</div>
+            <div class="sfile">→ meta-evaluation.md</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="snum">4</div>
+          <div class="sbody">
+            <div class="stitle">Validation v2 작성<span class="srole">critic</span></div>
+            <div class="sdesc">메타 검증에서 걸린 항목을 고쳐 채점표를 확장한다. <strong>기준 3개 × 테스트셋 5개 = 15개</strong> 형태로.</div>
+            <div class="sfile">→ validation-v2.md</div>
+          </div>
+        </div>
+        <div class="step core">
+          <div class="snum">5</div>
+          <div class="sbody">
+            <div class="stitle">Plan v1을 Validation v2로 리뷰<span class="srole">critic</span></div>
+            <div class="sdesc">먼저 계획의 <span class="term" data-term="결정성·변별력·추적성">구조 검증</span>(Core 존재+품질)을 하고, 통과하면 15개 항목으로 대조한다. Core 0개거나 시뮬레이션 실패면 REJECT.</div>
+            <div class="sfile">→ plan-v1-review.md</div>
+          </div>
+        </div>
+        <div class="step core">
+          <div class="snum">6</div>
+          <div class="sbody">
+            <div class="stitle">Plan v2 작성<span class="srole">planner</span></div>
+            <div class="sdesc">리뷰의 수정 포인트를 모두 반영한 최종 계획. 다른 LLM이 이 파일만 읽고 실행할 수 있는 <span class="term" data-term="자기 완결적 plan-v2">자기 완결적</span> 형태로.</div>
+            <div class="sfile">→ plan-v2.md &nbsp;(Phase 1 종료 → compact)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-head"><span class="phase-tag p2" data-tip="다져진 계획을 실행하고, 검증 기준으로 재봐서 빈틈(Gap)을 메우는 단계.">Phase 2</span><span class="phase-name">실행 + Gap 보완</span><span class="phase-range">Step 7~10 · 실행하고 빈틈을 메운다</span></div>
+        <div class="step">
+          <div class="snum">7</div>
+          <div class="sbody">
+            <div class="stitle">Plan v2 실행<span class="srole">오케스트레이터 실행 루프</span></div>
+            <div class="sdesc">계획의 Step을 순서대로 구현하고 각 수락 기준을 즉시 확인한다. <strong>같은 실패 2번이면 3번째 변주 없이 중단</strong>하고 보고. 완료 후 실행 매니페스트 정리.</div>
+            <div class="sfile">→ execution-manifest.md</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="snum">8</div>
+          <div class="sbody">
+            <div class="stitle">실행 결과를 Validation v2로 체크 → Gap 파악<span class="srole">critic</span></div>
+            <div class="sdesc">바뀐 파일을 직접 읽고 15개 항목으로 채점한다. 못 미친 항목을 <span class="term" data-term="Gap">Gap</span> 목록으로. <strong>전부 통과면 Step 9~10을 건너뛰고 완료.</strong></div>
+            <div class="sfile">→ execution-review.md</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="snum">9</div>
+          <div class="sbody">
+            <div class="stitle">Gap 보완 계획 작성<span class="srole">planner</span></div>
+            <div class="sdesc">Gap이 있을 때만. 각 Gap을 해소하는 <strong>최소한의</strong> 보완 계획. 과잉 설계 금지.</div>
+            <div class="sfile">→ gap-plan.md</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="snum">10</div>
+          <div class="sbody">
+            <div class="stitle">Gap 보완 실행 → 마무리<span class="srole">executor</span></div>
+            <div class="sdesc">보완 계획의 작업만 정확히 실행하고 결과를 보고한다. 여기서 스킬이 끝난다.</div>
+            <div class="sfile">→ (보완 완료, 스킬 종료)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">파란 테두리 번호(<strong>1·5·6</strong>)가 <span class="term" data-term="Core/Shell/Check">Core</span> 성격이 강한 Step — 판단과 품질이 걸린 핵심 지점이다. 모든 Step은 순차 실행이고, 한 Step의 산출물이 다음 Step의 입력이 된다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>공사 한 건을 접수부터 준공까지 3단계로 나눈 겁니다. <strong>Phase 0</strong>은 고객 상담 — 무슨 집을 원하는지부터 확정하죠. <strong>Phase 1</strong>은 설계실 작업 — 도면(Plan)과 준공검사 기준표(Validation)를 함께 다듬고, 감리가 검사표까지 점검한 뒤 최종 도면을 확정합니다. <strong>Phase 2</strong>는 시공 — 도면대로 짓고, 준공검사에서 나온 미비점(Gap)을 보완해 넘겨줍니다. 각 단계마다 담당(설계사·감리·시공팀)이 다르고, 앞 단계 서류가 다음 단계의 입력이 됩니다.</p>
+        <span class="eg">예: 상담 기록 → 도면 초안 → 검사표 → 감리 검토 → 최종 도면 → 시공 → 준공검사 → 보완 시공. 검사에서 다 통과하면 보완 없이 바로 준공.</span>
+      </div>
+    </section>
+    <!-- SECTION 3: Step 0 나선형 Clarify -->
+    <section id="s5">
+      <span class="sec-num">03</span>
+      <h2>Step 0: 나선형 Clarify</h2>
+      <p class="lead">계획을 짜기 전에, 사용자가 진짜 원하는 게 뭔지부터 캐묻는다. 요청이 뚜렷할수록 덜 묻고, 흐릿할수록 더 판다.</p>
+
+      <h3>명확성 4항목으로 <span class="term" data-term="Depth">Depth</span>를 정한다</h3>
+      <p>요청을 아래 네 가지로 평가해, 몇 개가 이미 채워져 있는지로 시작 깊이를 정한다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>명확성 4항목</th><th>묻는 것</th></tr></thead>
+          <tbody>
+            <tr><td><strong>목표</strong></td><td>뭘 하는지 구체적인가?</td></tr>
+            <tr><td><strong>이유</strong></td><td>왜 하는지 맥락이 있는가?</td></tr>
+            <tr><td><strong>성공 기준</strong></td><td>어떻게 판단할지 측정 가능한가?</td></tr>
+            <tr><td><strong>제약</strong></td><td>하면 안 되는 것이 명시적인가?</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>충족 항목 수</th><th>진입 Depth</th><th>성격</th></tr></thead>
+          <tbody>
+            <tr><td>0~1개</td><td><span class="lvl">Depth 1</span> (표면, 최대 6회 응답)</td><td>거의 백지 — 넓게 캐묻는다</td></tr>
+            <tr><td>2~3개</td><td><span class="lvl">Depth 2</span> (구체화, 최대 4회)</td><td>윤곽은 있음 — 수준·우선순위를 판다</td></tr>
+            <tr><td>4개</td><td><span class="lvl">Depth 3</span>만 (2회)</td><td>이미 뚜렷 — 충돌·측정만 확인</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Depth마다 다시 체크한다 (나선형)</h3>
+      <p>한 Depth를 끝낼 때마다 명확성 4항목을 <strong>다시</strong> 본다. 4개가 모두 채워졌으면 다음 Depth를 건너뛰고 Clarify를 끝낸다. 아직 빈 항목이 있으면, 다음 Depth에서 그 항목에 질문 비중을 더 실어 진행한다. 무작정 3단계를 다 도는 게 아니라, 채워지는 만큼 빨리 빠져나오는 구조다.</p>
+
+      <h3>능동적 Breadth 감지 — 4범주 밖 키워드 잡기</h3>
+      <p>사용자 답변에서 목표·이유·성공 기준·제약 네 범주에 <strong>속하지 않지만 중요해 보이는 키워드</strong>가 나오면, 다음 라운드 질문 6개 중 2개를 그 키워드에 대한 질문으로 바꾼다. 정해진 틀 밖의 신호를 놓치지 않으려는 장치다.</p>
+      <div class="card">
+        <p style="margin:0 0 8px"><strong>예시</strong></p>
+        <p style="margin:0 0 8px">답변: “영업팀 온보딩을 개선하고 싶어. 지금 <strong>이직률</strong>이 높아서…”</p>
+        <p style="margin:0">→ ‘이직률’은 4범주 밖 키워드. 다음 라운드에 “이직률 감소가 성공 기준에 포함되나요?”, “이직률 원인이 온보딩 문제인지 다른 데 있는지 구분됩니까?” 같은 질문 2개를 끼워 넣는다.</p>
+      </div>
+
+      <div class="note">Clarify가 끝나면 결과를 <code>clarify-result.md</code>에 저장한다 — 목표·이유·성공 기준·제약이 Depth 3 수준으로 구체화된 형태로. 이 파일이 다음 Step(Plan v1 설계)의 입력이 된다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>설계 들어가기 전 <strong>고객 상담</strong>입니다. 고객이 “그냥 예쁜 집”이라고만 하면 물어볼 게 많고(Depth 1), “3인 가족·재택근무·예산 얼마”까지 이미 정해 왔으면 확인만 하면 되죠(Depth 3). 상담을 한 번 하고 나서 “아직 예산 얘기가 없네” 싶으면 다음 상담에서 그 부분을 집중해 묻습니다. 그리고 고객이 “요즘 허리가 안 좋아서”라고 흘리면, 그건 원래 질문지에 없던 얘기라도 “그럼 계단 없는 구조를 원하시나요?”라고 되묻습니다 — 틀 밖의 중요한 단서를 놓치지 않는 거죠.</p>
+        <span class="eg">예: 상담이 4항목(무엇을·왜·완공 기준·금지 사항)을 다 채우면 더 안 묻고 상담 종료. 흘린 키워드(<b>허리·이직률</b>)는 다음 라운드 질문으로 전환.</span>
+      </div>
+    </section>
+    <!-- SECTION 4: Core/Shell/Check + 핵심 난이도 -->
+    <section id="s6">
+      <span class="sec-num">04</span>
+      <h2>Core / Shell / Check + 핵심 난이도</h2>
+      <p class="lead">계획의 각 Step에 세 가지 태그를 붙여 “어디가 진짜 어려운 지점인지”를 드러낸다.</p>
+
+      <div class="tag-legend">
+        <div class="tl-item"><span class="tl-tag core">Core</span><div class="tl-d">판단·품질이 걸린 핵심 로직. 의미를 따져야 하는 Step. <strong>최소 1개 필수.</strong></div></div>
+        <div class="tl-item"><span class="tl-tag shell">Shell</span><div class="tl-d">정해진 절차를 실행만 하면 되는 Step. 파일 만들기, 필드 채우기 등.</div></div>
+        <div class="tl-item"><span class="tl-tag check">Check</span><div class="tl-d">확인·검증 단계. 결과가 조건을 만족하는지 점검.</div></div>
+      </div>
+      <div class="warn"><strong>Core가 0개면 계획이 불완전하다.</strong> 판단이 필요한 핵심 로직이 빠졌다는 뜻이라, 이 스킬은 반드시 Core Step을 1개 이상 요구한다. (Step 5의 구조 검증에서 0개면 즉시 반려.)</div>
+
+      <h3><span class="term" data-term="핵심 난이도">핵심 난이도</span> 찾기 — 3가지 테스트</h3>
+      <p>그 작업에서 가장 어렵고 품질을 좌우하는 지점을 이렇게 짚어낸다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>테스트</th><th>묻는 것</th><th>판정</th></tr></thead>
+          <tbody>
+            <tr><td><strong>① 인턴 테스트</strong></td><td>엔지니어링은 완벽하지만 이 도메인을 전혀 모르는 인턴에게 이 계획을 주면, 품질이 나오나?</td><td>안 나오면 → 인턴이 모르는 것 = 빠진 Core</td></tr>
+            <tr><td><strong>② 판단 테스트</strong></td><td>이 Step은 의미·품질 판단이 필요한가, 정해진 절차 실행이면 되나?</td><td>판단 필요 → Core / 절차 → Shell</td></tr>
+            <tr><td><strong>③ 수락 기준 테스트</strong></td><td>이 Step의 <span class="term" data-term="수락 기준">수락 기준</span>이 전부 기계적인가(파일 존재·필드 수·길이)?</td><td>전부 기계적 → Shell 신호 / 의미·품질 포함 → Core</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3><span class="term" data-term="분석 프레임워크">분석 프레임워크</span> — 핵심 난이도를 푸는 규칙</h3>
+      <p>핵심 난이도를 찾았으면, 그걸 푸는 <strong>사고 절차</strong>를 별도 Core Step으로 설계한다. 입력을 받아 조건부 규칙과 변환을 거쳐 출력을 결정하는 절차여야 한다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>이건 규칙이 아니다 ✗</th><th>이건 규칙이다 ✓</th></tr></thead>
+          <tbody>
+            <tr><td>형태</td><td>“잘 작성한다”, “구체적으로 기술한다” 같은 <strong>품질 형용사</strong></td><td>“<strong>X이면 Y, 아니면 Z</strong>” 형태의 조건부 규칙, 또는 입력의 어떤 필드를 어떻게 변환하는지 명시</td></tr>
+            <tr><td>예</td><td>“적절한 시나리오를 작성한다”</td><td>“task 동사가 ‘분석’이면 유형 II, domain이 Financial이면 b 등급”</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">품질 형용사는 채점할 수 없다. “적절히·충분히·잘”은 사람마다 다르게 읽히니까, 이 스킬은 Core Step의 지시가 조건부 규칙인지 <span class="term" data-term="블랙박스 스캔">블랙박스 스캔</span>으로 검사한다(뒤 §7 구조 기준 S-3).</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>도면에도 등급이 있습니다. <strong>Core</strong>는 “이 하중이면 기둥을 몇 개, 어떤 규격으로” 같은 핵심 구조 계산 — 여기가 빠지면 도면 자체가 반려됩니다. <strong>Shell</strong>은 “창틀 규격표대로 발주” 같은 정해진 절차, <strong>Check</strong>는 “치수 확인”입니다. 핵심 난이도는 “이 집에서 제일 까다로운 계산이 뭔가”를 찾는 일이고, 분석 프레임워크는 그걸 푸는 <strong>결정 규칙</strong>이에요. “튼튼하게 잘”은 규칙이 아니라 빈말이고, “적설량 50cm면 보 간격 900mm”처럼 조건이 들어가야 진짜 규칙입니다.</p>
+        <span class="eg">예: 인턴 건축기사에게 도면을 줬는데 결과가 엉망이면 → 인턴이 몰랐던 핵심 구조 계산이 도면에 안 적혀 있던 것(<b>빠진 Core</b>).</span>
+      </div>
+    </section>
+    <!-- SECTION 5: 두 층 검증 -->
+    <section id="s7">
+      <span class="sec-num">05</span>
+      <h2>두 층 검증: 구조 기준 vs 결과 기준</h2>
+      <p class="lead">채점표는 두 층으로 나뉜다. 계획 자체가 완전한지 보는 층이 먼저, 결과물 품질을 보는 층이 나중이다.</p>
+
+      <div class="layer struct">
+        <div class="ly-h"><span class="tagpill">1층</span> <span class="term" data-term="구조 기준">구조 기준</span> — 계획 자체가 완전한가?</div>
+        <ul style="margin:0">
+          <li><strong>S-1.</strong> 모든 Step에 Core·Shell·Check 태그가 붙어 있는가?</li>
+          <li><strong>S-2.</strong> Core Step이 1개 이상 있는가?</li>
+          <li><strong>S-3.</strong> Core Step에 구체적인 분석 프레임워크가 있는가? — <span class="term" data-term="블랙박스 스캔">블랙박스 스캔</span>으로 판정: “적절한 X를 작성한다” 같은 기준 없는 품질 표현이 있으면 FAIL, 모든 지시가 조건부 규칙이거나 입력→출력 변환이 명시돼 있으면 PASS.</li>
+        </ul>
+      </div>
+
+      <div class="gate-arrow">▼ 구조 기준이 FAIL이면 여기서 멈춘다 — 결과 기준은 평가하지 않고 계획 수정을 지시</div>
+
+      <div class="layer result">
+        <div class="ly-h"><span class="tagpill">2층</span> <span class="term" data-term="결과 기준">결과 기준</span> — 결과물의 품질은 어떤가?</div>
+        <p style="margin:0">구조 기준을 통과한 뒤에만 평가한다. <strong>pass/fail로 객관 판정 가능한 측정 기준 3개.</strong> 결과물의 ‘존재·형식’뿐 아니라 ‘내용의 분석적 근거’까지 본다. 모호어(충분히·적절히·잘) 금지, 임계값 명시.</p>
+      </div>
+
+      <div class="note">왜 순서가 중요한가 — 계획이 불완전한데 결과물 품질을 논하는 건 순서가 틀렸다. 골조 검사에서 떨어진 건물의 인테리어 마감을 채점할 이유가 없다. 그래서 <strong>1층(구조)이 FAIL이면 2층(결과)은 아예 보지 않고</strong> 계획부터 고친다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>준공검사 기준표가 두 묶음으로 되어 있는 셈입니다. <strong>1층은 도면 자체 검토</strong> — 핵심 구조 계산이 들어 있나, 규격이 명시됐나. 이게 통과 못 하면 시공 결과물(콘센트 위치, 마감 상태)은 볼 것도 없이 도면부터 다시 그리게 하죠. <strong>2층은 시공 결과 검사</strong> — 실제로 지은 집이 기준을 만족하나. 도면이 통과됐을 때만 넘어갑니다. 애매한 “튼튼하게”가 아니라 “균열 폭 0.3mm 이하” 같은 수치로 재는 게 핵심입니다.</p>
+        <span class="eg">예: 도면 검토(1층)에서 구조 계산 누락으로 반려되면 → 시공 검사(2층)로 넘어가지 않고 도면을 다시 그려 온다.</span>
+      </div>
+    </section>
+    <!-- SECTION 6: 메타 검증 -->
+    <section id="s8">
+      <span class="sec-num">06</span>
+      <h2>메타 검증 (검증을 검증한다)</h2>
+      <p class="lead">이 스킬의 특이점. 채점 기준이 제대로 된 기준인지 <strong>다시</strong> 검사한다. 채점표를 채점하는 단계다.</p>
+
+      <p>왜 필요한가 — <strong>허술한 채점표는 나쁜 계획을 통과시킨다.</strong> 기준이 모호하거나, 핵심을 안 보고 곁가지만 재거나, 두 사람이 같은 걸 다르게 판정하면, 그 채점 결과는 믿을 수 없다. 그래서 채점표 자체를 <span class="term" data-term="메타 Validation Set">고정 기준 17개</span>로 검사하는데, 이 17개는 아래 <strong>4개 축</strong>에 나눠 담겨 있다.</p>
+
+      <div class="axis-row">
+        <div class="axis-card gate">
+          <div class="ax-k">축 0 · 전제</div>
+          <div class="ax-t">Validation이 Core를 검증하나?</div>
+          <div class="ax-d">채점표에 ‘구조 기준’ 층이 있고, 그게 FAIL이면 결과 기준을 건너뛰는 규칙이 있나. <strong>이 축이 FAIL이면 나머지 축은 보지 않는다.</strong></div>
+        </div>
+        <div class="axis-card">
+          <div class="ax-k">축 1 · What</div>
+          <div class="ax-t">맞는 걸 보고 있나? (대상 적합성)</div>
+          <div class="ax-d">각 기준이 요구사항에 되짚어지나, 빠진 요구사항은 없나, 기준들이 서로 독립이고 다른 관점을 고루 덮나.</div>
+        </div>
+        <div class="axis-card">
+          <div class="ax-k">축 2 · How</div>
+          <div class="ax-t">판단할 수 있나? (판정 명확성)</div>
+          <div class="ax-d">모호어 없이 임계값이 있나, 두 사람이 같은 판정을 내릴 만큼 명확한가, 판정에 필요한 정보가 문서 안에 있나.</div>
+        </div>
+        <div class="axis-card">
+          <div class="ax-k">축 3 · Result</div>
+          <div class="ax-t">판단이 맞나? (변별 정확성)</div>
+          <div class="ax-d">핵심 요건 미달 계획이 실제로 FAIL 되나, 요건 충족 계획이 PASS 되나, 품질 차이가 점수 차이로 드러나나.</div>
+        </div>
+      </div>
+
+      <div class="note">각 축에 세부 항목이 몇 개씩 붙어 <strong>모두 17개</strong>다. 예를 들어 축 1에는 “각 기준을 요구사항에 역추적해 고아 기준이 0인가”, 축 2에는 “모호어 없음+임계값 명시+이진/수치 판정 3조건을 다 갖췄나” 같은 항목이 들어 있다. 이 페이지에서는 축의 뜻만 보여준다 — 17개 전문은 스킬 안에 하드코딩돼 있고 주제와 무관하게 재사용된다.</div>
+
+      <div class="warn"><strong>축 0이 관문이다.</strong> 채점표가 애초에 계획의 핵심(Core)을 검증하지 않는다면, 나머지를 아무리 잘 만들어도 헛일이다. 그래서 축 0이 FAIL이면 축 1~3을 평가하지 않는다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>감리가 <strong>준공검사 기준표 자체를 검토</strong>하는 겁니다. 시험에 빗대면 채점 기준표를 채점하는 셈이죠. 감리는 네 가지를 봅니다 — ① 이 검사표가 애초에 핵심 구조를 검사하긴 하나(전제), ② 검사 항목이 도면 요구사항과 맞아떨어지나(대상), ③ ‘튼튼함’ 같은 애매한 말 없이 수치로 판정할 수 있나(명확성), ④ 부실 시공을 실제로 탈락시키고 잘된 시공은 통과시키나(변별). 특히 ①이 안 되면 — 검사표가 정작 핵심 구조는 안 보고 페인트 색만 잔뜩 검사하면 — 나머지는 볼 필요도 없이 검사표를 다시 만들게 합니다.</p>
+        <span class="eg">예: 검사표에 ‘튼튼하게 시공’만 있으면 감리가 반려 → “균열 폭 0.3mm 이하” 같은 판정 가능한 항목으로 고쳐 오게 함(축 2 개선).</span>
+      </div>
+    </section>
+    <!-- SECTION 7: Step 5 구조 검증 -->
+    <section id="s9">
+      <span class="sec-num">07</span>
+      <h2>Step 5 구조 검증: 결정성·변별력·추적성</h2>
+      <p class="lead">계획을 채점표로 대조하기 전에, Core Step의 분석 프레임워크가 진짜 규칙인지 시뮬레이션으로 먼저 가려낸다.</p>
+
+      <p>Step 5는 순서가 있다. <strong>Phase A</strong>에서 Core Step이 0개면 나머지와 무관하게 즉시 REJECT. <strong>Phase B</strong>에서 Core가 있으면 그 분석 프레임워크에 아래 세 시뮬레이션을 돌린다. <strong>Phase C</strong>는 A·B를 통과했을 때만, 15개 항목으로 대조한다.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>테스트</th><th>넣는 것 → 묻는 것</th><th>FAIL 예 / PASS 예</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>A. <span class="term" data-term="결정성·변별력·추적성">결정성</span></strong></td>
+              <td>입력 하나를 넣고 → “이 규칙만으로 출력이 하나로 정해지나?”</td>
+              <td><span class="fail">FAIL</span> “II셀에 적합한 시나리오를 작성한다”(출력 미결정) / <span class="pass">PASS</span> “동사가 ‘분석’이면 II, domain이 Financial이면 b”</td>
+            </tr>
+            <tr>
+              <td><strong>B. 변별력</strong></td>
+              <td>서로 다른 입력 둘을 넣고 → “두 출력이 구조적으로 다른가?”</td>
+              <td><span class="fail">FAIL</span> 도구명만 바뀌고 문장 구조는 똑같음 / <span class="pass">PASS</span> 입력 특성이 출력에 반영됨</td>
+            </tr>
+            <tr>
+              <td><strong>C. 추적성</strong></td>
+              <td>나온 출력의 각 요소를 골라 → “이게 어느 규칙, 어떤 입력에서 나왔나?”</td>
+              <td><span class="fail">FAIL</span> 출력 요소의 근원을 규칙으로 못 되짚음 / <span class="pass">PASS</span> 모든 요소가 특정 규칙+특정 입력으로 추적됨</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="warn"><strong>셋 중 하나라도 FAIL이면 계획을 REJECT</strong>하고, 실패한 테스트와 구체적 반례를 수정 지시에 담는다. 말뿐인 프레임워크(“적당히 잘 만든다”)를 걸러내는 관문이다.</div>
+
+      <h3>Phase C의 채점표 모양 — 기준 3개 × 테스트셋 5개 = 15</h3>
+      <p>채점표(Validation v2)는 결과 기준 3개를 두고, 각 기준마다 시나리오 5개로 시험한다. 5개는 <strong>통과 2 · 경계 1 · 실패 2</strong>로 짜여 있어, 기준이 통과도·실패도·애매한 경계도 제대로 갈라내는지 확인한다.</p>
+      <div class="tset">
+        <div class="tcell p">통과<small>Pass 예상</small></div>
+        <div class="tcell p">통과<small>Pass 예상</small></div>
+        <div class="tcell b">경계<small>규칙 적용</small></div>
+        <div class="tcell f">실패<small>Fail 예상</small></div>
+        <div class="tcell f">실패<small>Fail 예상</small></div>
+      </div>
+      <p style="color:var(--text-weak);font-size:14px;margin:0">이 다섯 칸이 기준 3개에 각각 붙어 15칸이 된다. 경계 케이스는 “여기서 통과와 실패가 갈리는 지점”을 규칙으로 판정할 수 있는지 보는 자리라, 채점표가 애매한 경계까지 다루는지 드러난다.</p>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>도면의 핵심 구조 계산이 <strong>진짜 계산인지 시험 삼아 돌려보는</strong> 겁니다. 결정성 = 같은 조건을 넣으면 늘 같은 기둥 규격이 나오나(“적당히 굵게”면 실패), 변별력 = 조건이 다르면(적설량 30cm vs 100cm) 규격이 실제로 달라지나, 추적성 = 나온 규격을 “적설량 100cm라서 보 간격 900mm”처럼 근거로 되짚을 수 있나. 하나라도 안 되면 도면을 반려합니다. 그리고 검사표는 잘된 시공 2개·부실 시공 2개·아슬아슬한 경계 1개로 시험해, 애매한 경우까지 제대로 판정하는지 확인합니다.</p>
+        <span class="eg">예: “튼튼한 기둥”이라 적힌 도면에 하중 100kN을 넣어봤더니 기둥 개수가 안 정해짐 → <b>결정성 FAIL</b> → 도면 반려.</span>
+      </div>
+    </section>
+    <!-- SECTION 8: 자기 완결적 Plan v2 -->
+    <section id="s10">
+      <span class="sec-num">08</span>
+      <h2>자기 완결적 Plan v2</h2>
+      <p class="lead">최종 계획(Plan v2)은 다른 LLM이 이 파일 하나만 읽고 단독으로 실행할 수 있어야 한다.</p>
+
+      <p>Step 6에서 나오는 Plan v2는 리뷰의 수정 포인트를 모두 반영한 최종본이다. 핵심 성질은 <strong><span class="term" data-term="자기 완결적 plan-v2">자기 완결성</span></strong> — 실행자가 이 파일 밖의 맥락을 찾아 헤매지 않아도 되도록, 필요한 걸 안에 다 담는다.</p>
+      <div class="tag-legend">
+        <div class="tl-item"><span class="tl-tag core">내장</span><div class="tl-d"><strong>실행 컨텍스트 내장</strong> — 무엇을·왜·어떤 제약으로 하는지 파일 안에.</div></div>
+        <div class="tl-item"><span class="tl-tag core">내장</span><div class="tl-d"><strong>체크리스트 내장</strong> — 마지막 Step에 검증 절차(15개 항목 자체 체크)를 담는다.</div></div>
+        <div class="tl-item"><span class="tl-tag shell">금지</span><div class="tl-d"><strong>외부 파일 참조 금지</strong> — “저 파일 봐” 식으로 밖에 기대지 않는다.</div></div>
+      </div>
+      <div class="note">왜 이렇게 하나 — 실행하는 주체가 계획을 짠 사람과 다를 수 있기 때문이다. 다른 세션, 다른 LLM이 이어받아도 되묻지 않고 바로 일할 수 있어야 한다. 그래서 계획서 자체를 “읽으면 실행되는” 완결된 지시서로 만든다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>최종 도면을 <strong>처음 보는 시공팀에게 넘겨도 바로 착공할 수 있게</strong> 만드는 겁니다. 도면 안에 시공 조건·자재 규격·준공검사 체크리스트까지 다 들어 있어서, “설계사한테 전화해서 물어봐야 하는” 대목이 없어야 하죠. “별첨 3번 서류 참고” 같은 외부 의존을 없애고, 이 도면 한 장만 보면 끝나게 합니다. 그래야 담당자가 바뀌어도 공사가 멈추지 않습니다.</p>
+        <span class="eg">예: 시공팀이 도면을 받아 설계사에게 한 번도 전화하지 않고 착공·준공까지 마치면 → 자기 완결적 도면.</span>
+      </div>
+    </section>
+    <!-- SECTION 9: harness 관계 + 이식성 -->
+    <section id="s11">
+      <span class="sec-num">09</span>
+      <h2>development-harness와의 관계 + 이식성</h2>
+      <p class="lead">이 스킬은 홀로 쓰이기도 하지만, 상위 관제탑의 가장 무거운 실행 커널이기도 하다.</p>
+
+      <h3>harness의 Level 3 실행 커널</h3>
+      <p><span class="term" data-term="development-harness">development-harness</span>는 개발 작업을 난이도별(Level 0~3)로 굴리는 상위 스킬이다. 작업이 가장 무거운 <strong>Level 3</strong>(실패하면 상위 계획이 흔들릴 만큼)로 판정되면, harness는 직접 실행하지 않고 <strong>validated-plan에 실행을 위임</strong>한다. 즉 이 열 단계 루프가 harness의 Level 3 실행 엔진 역할을 한다.</p>
+      <div class="chips">
+        <span class="chip">harness가 난이도 sizing</span><span class="chip-arr">→</span>
+        <span class="chip">Level 3 판정</span><span class="chip-arr">→</span>
+        <span class="chip accent">validated-plan에 위임</span><span class="chip-arr">→</span>
+        <span class="chip">10 Step 루프 실행</span>
+      </div>
+
+      <h3><span class="term" data-term="validated-plan-only">validated-plan-only</span> — 계획까지만 하는 축소판</h3>
+      <p>이름이 비슷한 축소판 스킬이 있다. validated-plan-only는 <strong>Step 0~6만</strong> 돌려 계획(plan-v2)과 검증 기준(validation-v2)만 만들고, 실행(Step 7~10)은 하지 않는다. “계획과 채점표만 잘 세워 두고 실행은 나중에/다른 데서” 할 때 쓴다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>validated-plan</th><th>validated-plan-only</th></tr></thead>
+          <tbody>
+            <tr><td>도는 Step</td><td>Step 0~10 전부</td><td>Step 0~6만</td></tr>
+            <tr><td>산출물</td><td>계획·채점표 + 실행 결과 + Gap 보완</td><td>plan-v2 · validation-v2</td></tr>
+            <tr><td>쓰는 때</td><td>실행까지 완주해야 할 때</td><td>계획과 기준만 필요할 때</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>탈OMC — 순정 Claude Code에서 동작 <span class="vbadge">v0.3.0</span></h3>
+      <p>이 스킬은 외부 플러그인(oh-my-claudecode, OMC)에 기대지 않는다. 흐름 속 <span class="term" data-term="planner">planner·critic·architect·executor</span>는 전용 에이전트가 아니라 <strong>역할 이름</strong>이며, 순정 Claude Code의 내장 <code>general-purpose</code> 에이전트에 역할 프롬프트를 붙여 실행한다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>OMC 방식</th><th>순정 방식</th></tr></thead>
+          <tbody>
+            <tr><td>전용 planner/critic/architect/executor 에이전트</td><td><code>general-purpose</code> + 역할 프롬프트</td></tr>
+            <tr><td>ralph 등 실행 모드</td><td>Step 7 = <span class="term" data-term="오케스트레이터">오케스트레이터</span>가 직접 도는 실행 루프(같은 실패 2회 중단)</td></tr>
+            <tr><td><code>.omc/plans/</code></td><td><code><span class="term" data-term=".claude/plans">.claude/plans/</span></code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>순정 Claude Code에서 그대로 동작하고, 팀 마켓플레이스 플러그인으로도 배포된다 — <code>/plugin install validated-plan@day1-b2b-sgh-skills</code>. 마켓플레이스 저장소는 <a href="https://github.com/sabinanfranz/day1-b2b-sgh-skills" target="_blank" rel="noopener">github.com/sabinanfranz/day1-b2b-sgh-skills</a>에서 볼 수 있다.</p>
+      <div class="note">critic·architect는 파일을 쓰지 못하게(READ-ONLY) 막아 둔다. 이들이 파일을 쓰면 “결과만 돌려받아 오케스트레이터가 저장” 패턴과 충돌하기 때문이다. 규칙을 어기고 쓴 파일은 지우고, 결과 내용으로 오케스트레이터가 다시 저장한다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>이 설계사무소는 <strong>대형 종합 건설사(harness)의 특수 공정 전담팀</strong>이기도 합니다. 종합 건설사가 “이 공정은 실패하면 전체 일정이 무너진다”고 판단하면(Level 3), 자기가 직접 안 하고 이 전담팀에 맡기죠. 한편 이 팀은 특정 브랜드 장비(OMC) 없이도 굴러가도록 정비돼 있어서, 전용 직함(planner·critic) 대신 <strong>범용 직원에게 그 역할을 맡기는 방식</strong>으로 순정 환경에서 동작합니다. 서류함 위치도 <code>.claude/plans</code>로 표준화했고요. ‘계획만 세우는 축소 서비스(validated-plan-only)’도 따로 있습니다.</p>
+        <span class="eg">예: 감리·설계사가 서류를 직접 캐비닛에 넣지 않고(READ-ONLY), 검토 결과만 보고하면 총괄(오케스트레이터)이 대신 <b>.claude/plans</b>에 정리해 보관.</span>
+      </div>
+    </section>
+    <!-- DIAG -->
+    <section id="diag-sec">
+      <span class="sec-num">자가진단</span>
+      <h2>이 작업에 validated-plan을 써야 하나?</h2>
+      <p class="lead">지금 다루는 작업에 해당하는 항목을 체크해 보세요. 감각적인 안내를 드립니다.</p>
+      <div class="diag">
+        <form id="diag-form">
+          <label><input type="checkbox">지금은 “무엇이 됐다는 건지”가 흐릿하다 — 성공 기준을 먼저 못박아야 한다</label>
+          <label><input type="checkbox">결과물 품질에 사람의 판단이 걸려 있어, 채점 기준이 허술하면 나쁜 결과가 통과할 위험이 있다</label>
+          <label><input type="checkbox">실행 결과를 그 기준으로 다시 채점하고 빈틈(Gap)까지 메워야 한다</label>
+          <label><input type="checkbox">실패하면 파급이 커서(상위 계획이 흔들릴 만큼) 신중하게 굴려야 한다</label>
+          <label><input type="checkbox">여러 세션·여러 단계에 걸친 작업이라 계획을 제대로 다져 두는 값이 크다</label>
+          <label><input type="checkbox">답이 뻔하거나 즉시 실행 가능한 작은 작업이 아니다</label>
+        </form>
+        <button class="icon-btn" id="diag-btn" style="margin-top:16px; background:var(--toss-blue); color:#fff; border-color:var(--toss-blue); padding:10px 20px; font-size:14px; font-weight:600;">진단 보기</button>
+        <div class="diag-result" id="diag-result"></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq-sec">
+      <span class="sec-num">FAQ</span>
+      <h2>자주 묻는 질문</h2>
+      <p class="lead">이 문서를 읽은 사람이 실제로 던질 만한 질문들.</p>
+      <div id="faq-list"></div>
+    </section>
+
+    <!-- MAP -->
+    <section id="map-sec">
+      <span class="sec-num">매핑</span>
+      <h2>원문 헤더 ↔ 섹션 매핑</h2>
+      <p class="lead">원본 SKILL.md의 뼈대가 이 페이지의 섹션과 어떻게 대응하는지. 이 페이지는 이해를 위한 정리라, 원문의 스펙 표(17항목·15항목 전문·출력 포맷 마크다운)는 뜻만 요약하고 그대로 옮기지 않았습니다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>원문 헤더 (SKILL.md)</th><th>이 페이지 섹션</th><th>상태</th></tr></thead>
+          <tbody>
+            <tr><td>역할 · 전체 흐름</td><td><a href="#hero">Hero</a> · <a href="#tldr">3분 요약</a> · <a href="#s4">§2 10 Step / 3 Phase</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>(핵심 아이디어 — 흐름에서 도출)</td><td><a href="#s3">§1 왜 이렇게 하나</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>에이전트 치환 규칙 (순정 Claude Code)</td><td><a href="#s11">§9 이식성(탈OMC)</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>Step 0: 나선형 Clarify</td><td><a href="#s5">§3 Step 0 나선형 Clarify</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>Step 1: Plan v1 설계 (핵심 난이도·태깅)</td><td><a href="#s6">§4 Core/Shell/Check</a> · <a href="#s4">§2 Step 1</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>Step 2: Validation v1 (구조/결과 기준)</td><td><a href="#s7">§5 두 층 검증</a> · <a href="#s4">§2 Step 2</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>Step 3: 메타 검증 (17항목 4축)</td><td><a href="#s8">§6 메타 검증</a> · <a href="#s4">§2 Step 3</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>Step 4: Validation v2 (3기준×5테스트)</td><td><a href="#s9">§7 Phase C 채점표 모양</a> · <a href="#s4">§2 Step 4</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>Step 5: Plan v1 리뷰 (결정성·변별력·추적성)</td><td><a href="#s9">§7 Step 5 구조 검증</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>Step 6: Plan v2 작성 (자기 완결적)</td><td><a href="#s10">§8 자기 완결적 Plan v2</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>Step 7~10: 실행 · Gap 파악 · 보완</td><td><a href="#s4">§2 Phase 2</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>에이전트 라우팅 · 상태 관리 · 컨텍스트 · 실행 정책</td><td><a href="#s4">§2 Step별 역할·산출물</a> · <a href="#s11">§9</a></td><td class="map-ok">✔</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="color:var(--text-weak);font-size:14px">추가 페이지 요소: 용어집 · FAQ · 자가진단 · 이 매핑 표. 🏠 비개발자 콜아웃은 9개 섹션 하단 + 읽는 법 안내에 모두 반영. 원문의 진행 보고 포맷·산출물 포맷 마크다운 블록은 작업 과정 서술이라 이 이해용 정리에서는 다루지 않았습니다.</p>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <p><strong>validated-plan 스킬 정리</strong> — 계획과 검증 기준을 함께 성숙시킨 뒤 실행하고 Gap까지 메우는 자기강화 계획 루프.</p>
+      <p>단축키: <span class="kbd">G</span> 용어집 · <span class="kbd">T</span> 다크 모드 · <span class="kbd">B</span> 북마크 · <span class="kbd">Esc</span> 닫기 · 상단에서 검색.</p>
+    </footer>
+  </main>
+</div>
+
+<!-- Glossary modal -->
+<div class="modal-back" id="gloss-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="용어집">
+    <button class="close" id="gloss-close" aria-label="닫기">×</button>
+    <h3>📖 용어집</h3>
+    <input class="gloss-search" id="gloss-filter" type="text" placeholder="용어 검색…">
+    <div id="gloss-list"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="tip-pop" id="tip-pop"></div>
+
+<script>
+/* ---------- DATA: glossary ---------- */
+var GLOSSARY = [
+  {t:"Clarify", en:"의도 파악", d:"실행 계획을 짜기 전에 사용자가 진짜 원하는 게 뭔지 캐묻는 첫 단계(Step 0). 목표·이유·성공 기준·제약 네 가지가 얼마나 뚜렷한지 보고 질문의 깊이를 정한다."},
+  {t:"Depth", en:"명확성 깊이", d:"Clarify를 얼마나 깊게 파고들지 정하는 3단계. 요청이 뚜렷할수록 얕은 Depth에서 시작한다. Depth 1(표면)·2(구체화)·3(디테일)."},
+  {t:"Core/Shell/Check", en:"", d:"계획의 각 Step에 붙이는 3가지 태그. Core는 판단·품질이 걸린 핵심 로직, Shell은 정해진 절차 실행, Check는 확인·검증 단계. Core가 최소 1개 없으면 계획이 불완전하다."},
+  {t:"핵심 난이도", en:"", d:"그 작업에서 가장 어렵고 품질을 좌우하는 지점. 인턴 테스트·판단 테스트·수락 기준 테스트 3단계로 찾아낸다. 이걸 못 짚으면 계획은 껍데기만 남는다."},
+  {t:"분석 프레임워크", en:"analysis framework", d:"핵심 난이도를 풀기 위한 사고 절차. 입력을 받아 'X이면 Y, 아니면 Z' 같은 조건부 규칙으로 출력을 결정한다. '잘 작성한다' 같은 품질 형용사는 규칙이 아니다."},
+  {t:"구조 기준", en:"structural criteria", d:"계획 자체가 완전한지 보는 검증 층(S-1~S-3). 태깅이 됐나, Core가 1개 이상인가, Core에 분석 프레임워크가 구체적으로 있나. 여기서 떨어지면 결과 기준은 아예 보지 않는다."},
+  {t:"결과 기준", en:"outcome criteria", d:"실행 결과물의 품질을 pass/fail로 재는 검증 층. 구조 기준을 통과한 뒤에만 평가한다. 모호어 없이 임계값이 명시된 객관 기준 3개로 이뤄진다."},
+  {t:"메타 검증", en:"meta-validation", d:"검증 기준 자체가 제대로 된 기준인지 다시 검사하는 단계(Step 3). 채점표를 채점하는 셈이다. 4개 축(전제·대상 적합성·판정 명확성·변별 정확성)으로 본다."},
+  {t:"결정성·변별력·추적성", en:"", d:"Step 5에서 Core Step의 분석 프레임워크에 돌리는 3가지 시뮬레이션 테스트. 하나라도 실패하면 계획을 REJECT한다. 결정성=출력이 하나로 정해지나, 변별력=다른 입력이 다른 출력을 내나, 추적성=출력을 규칙으로 되짚을 수 있나."},
+  {t:"Gap", en:"", d:"실행 결과를 검증 기준으로 재봤을 때 기준에 못 미친 빈틈. 준공검사에서 나온 미비점에 해당한다. Gap이 있으면 보완 계획을 세워 메운다."},
+  {t:"자기 완결적 plan-v2", en:"self-contained", d:"다른 LLM이 이 파일 하나만 읽고 단독으로 실행할 수 있도록 만든 최종 계획. 실행에 필요한 맥락과 체크리스트를 안에 담고, 외부 파일 참조에 기대지 않는다."},
+  {t:"planner", en:"역할", d:"전략 계획 컨설턴트 역할. 목표를 실행 가능한 Step으로 쪼개고 각 Step에 산출물과 수락 기준을 붙인다. 계획 파일을 직접 저장한다."},
+  {t:"critic", en:"역할", d:"적대적 리뷰어 역할. 계획·검증 기준·실행 결과의 결함을 구조적으로 찾아 모든 판정을 pass/fail과 근거로 낸다. 파일은 만들지 않고 결과만 돌려준다(READ-ONLY)."},
+  {t:"architect", en:"역할", d:"아키텍처 분석가 역할. 대상의 구조적 품질을 분석·판정만 하고 대안을 직접 쓰지 않는다. 메타 검증(Step 3)을 맡는다. READ-ONLY."},
+  {t:"executor", en:"역할", d:"집중 실행자 역할. 주어진 계획의 작업만 정확히 수행하고 과잉 구현하지 않는다. Gap 보완 실행(Step 10)을 맡는다."},
+  {t:"오케스트레이터", en:"orchestrator", d:"전체 흐름을 지휘하는 메인 세션. 각 역할 에이전트를 호출하고, READ-ONLY 역할이 돌려준 결과를 파일로 저장하며, Step 7 실행 루프를 직접 돈다."},
+  {t:"validated-plan-only", en:"", d:"validated-plan의 축소판 스킬. Step 0~6만 돌려 계획과 검증 기준(plan-v2·validation-v2)만 만들고, 실행(Step 7~10)은 하지 않는다."},
+  {t:".claude/plans", en:"", d:"순정 Claude Code에서 이 스킬의 산출물이 쌓이는 폴더. 작업별 하위 폴더에 clarify-result·plan-v1·validation-v2 같은 파일이 순서대로 저장된다."},
+  {t:"development-harness", en:"", d:"장기 개발 작업을 난이도별(Level 0~3)로 굴리는 상위 관제탑 스킬. validated-plan은 그 중 가장 무거운 Level 3의 실행 커널로 불려 온다."},
+  {t:"메타 Validation Set", en:"", d:"메타 검증에 쓰는 고정 기준 17개. 4개 축(전제·대상 적합성·판정 명확성·변별 정확성)에 나눠 담겨 있고, 스킬 안에 하드코딩돼 주제와 무관하게 재사용된다."},
+  {t:"수락 기준", en:"acceptance criteria", d:"각 Step이 '됐다'고 인정받는 조건. 전부 기계적(파일 존재·필드 수)이면 그 Step은 Shell, 의미·품질 판정이 섞이면 Core라는 신호다."},
+  {t:"블랙박스 스캔", en:"", d:"Core Step의 지시문에 '적절한 X를 작성한다' 같은 기준 없는 품질 표현이 있으면 FAIL로 잡는 판정법(S-3). 조건부 규칙이나 입력→출력 변환이 명시돼야 PASS."}
+];
+
+/* ---------- DATA: FAQ ---------- */
+var FAQ = [
+  {q:"그냥 계획만 짜고 바로 실행하면 안 되나요? 왜 채점 기준까지 같이 만드나요?", a:"계획만 있으면 '무엇이 됐다는 건지'가 흐릿하게 남기 때문입니다. 실행이 끝났을 때 잘된 건지 아닌지 판단할 잣대가 없으면, 결국 느낌으로 '됐다'고 넘어가게 되죠. 그래서 이 스킬은 계획과 함께 <b>채점 기준(Validation)</b>을 먼저 못박습니다. '됐다'의 정의를 앞에서 정해 두면, 실행 뒤에 그 기준으로 재보고 모자란 곳(Gap)을 콕 집어 메울 수 있어요. 도면만 그리고 짓는 것과, 도면과 함께 준공검사 기준표를 미리 정해 두고 짓는 것의 차이입니다."},
+  {q:"메타 검증(검증을 다시 검증)까지 하는 이유가 뭔가요?", a:"허술한 채점표는 나쁜 계획을 통과시키기 때문입니다. 채점 기준이 모호하거나('충분히 잘' 같은 표현), 정작 핵심을 안 보고 곁가지만 재면, 그 기준으로 아무리 열심히 채점해도 결과를 믿을 수 없죠. 그래서 Step 3에서 <b>채점표 자체를 채점</b>합니다 — 이게 맞는 걸 보고 있나(대상 적합성), 두 사람이 같은 판정을 내릴 만큼 명확한가(판정 명확성), 좋은 계획과 나쁜 계획을 실제로 갈라내나(변별 정확성). 채점표를 믿을 수 있어야 채점 결과도 믿을 수 있습니다."},
+  {q:"validated-plan과 development-harness는 무슨 관계인가요?", a:"development-harness가 상위 관제탑이고, validated-plan은 그 안에서 가장 무거운 <b>Level 3 작업의 실행 커널</b>입니다. harness가 작업 난이도를 재서 5~6점이거나 실패가 상위 계획을 흔들 만큼 무거우면, 직접 실행하지 않고 validated-plan에 실행을 맡깁니다. 큰 공사에서 총괄 감독이 특정 핵심 공정을 전담 팀에 위임하는 것과 비슷하죠. validated-plan은 외부 사이트가 아니라 내부 스킬입니다."},
+  {q:"Core Step이 0개면 왜 계획을 반려(REJECT)하나요?", a:"Core가 없다는 건 그 계획에 <b>판단·품질이 걸린 핵심 로직이 빠졌다</b>는 뜻이기 때문입니다. 절차만 나열된 계획(파일 만들고, 필드 채우고)은 '무엇을 어떻게 판단할지'가 없어서, 인턴에게 줘도 좋은 결과가 안 나옵니다. 핵심 난이도를 짚고 그걸 푸는 분석 프레임워크를 별도 Core Step으로 넣으라는 게 이 스킬의 유일한 구조 제약이에요. Step 5의 구조 검증에서 Core가 0개면 나머지를 볼 것도 없이 즉시 반려합니다."},
+  {q:"Step이 10개나 되는데 매번 다 도나요? 얼마나 걸리나요?", a:"항상 전부는 아닙니다. Step 0의 Clarify는 요청이 이미 뚜렷하면 얕은 Depth로 빨리 끝나고, Step 8에서 실행 결과가 검증 기준을 전부 통과하면 Gap 보완 단계(Step 9~10)를 건너뜁니다. 다만 계획을 성숙시키는 Phase 1(Step 1~6)은 대체로 다 거칩니다 — 여기가 이 스킬의 값이 나오는 지점이라서요. 즉시 실행 가능한 작은 작업이라면 애초에 이 스킬을 안 쓰는 게 맞습니다."},
+  {q:"planner·critic 같은 건 사람인가요, AI인가요?", a:"AI입니다. 정확히는 하나의 general-purpose AI 에이전트에게 <b>역할 프롬프트</b>를 붙여 그 역할을 시키는 겁니다. 'planner처럼 행동하라', 'critic처럼 적대적으로 리뷰하라'를 프롬프트 맨 앞에 붙이는 식이죠. critic과 architect는 파일을 쓰지 못하게(READ-ONLY) 막아 두고, 결과만 돌려받아 오케스트레이터가 저장합니다. 같은 맥락을 공유하지 않는 별도 리뷰어로 두어야 자기가 짠 계획을 스스로 통과시키는 일을 막을 수 있습니다."},
+  {q:"validated-plan-only는 뭐가 다른가요?", a:"validated-plan-only는 <b>Step 0~6만</b> 도는 축소판입니다. 계획(plan-v2)과 검증 기준(validation-v2)까지만 만들고, 실행(Step 7)과 Gap 보완(Step 8~10)은 하지 않아요. 산출물은 다른 LLM이 그 파일만 읽고 바로 실행할 수 있는 자기 완결적 형태입니다. '계획과 채점표만 잘 세워 두고 실행은 나중에/다른 데서' 하고 싶을 때 씁니다. 실행까지 완주하려면 전체 validated-plan을 쓰세요."},
+  {q:"oh-my-claudecode(OMC) 같은 외부 플러그인 없이도 되나요?", a:"됩니다(v0.3.0부터). planner·critic·architect·executor는 전용 플러그인 에이전트가 아니라 <b>역할 이름</b>이라, 순정 Claude Code의 general-purpose 에이전트에 역할 프롬프트를 붙여 그대로 굴러갑니다. Step 7의 실행은 오케스트레이터가 직접 도는 루프(같은 실패 2번이면 중단하고 보고)이고, 산출물은 <code>.claude/plans/</code>에 쌓입니다. 팀 마켓플레이스 플러그인으로도 배포됩니다."},
+  {q:"구조 기준이 떨어지면 왜 결과 기준은 아예 안 보나요?", a:"계획 자체가 불완전한데 결과물 품질을 논하는 건 순서가 틀렸기 때문입니다. 태깅도 안 됐고 Core도 없는 계획은 실행해 봐야 좋은 결과가 나올 리 없으니, 결과 기준으로 재기 전에 계획부터 고쳐야 하죠. 그래서 검증을 두 층으로 나누고, <b>구조 기준(1층)이 FAIL이면 결과 기준(2층)은 평가하지 않고</b> 계획 수정을 지시합니다. 골조 검사에서 떨어진 건물의 인테리어 마감을 채점하지 않는 것과 같습니다."},
+  {q:"결정성·변별력·추적성 테스트는 구체적으로 뭘 보나요?", a:"Core Step의 분석 프레임워크가 진짜 규칙인지, 말뿐인지를 시뮬레이션으로 가려냅니다. <b>결정성</b>은 입력 하나를 넣었을 때 출력이 하나로 정해지는지(안 정해지면 '적당히 작성'과 다를 바 없음), <b>변별력</b>은 서로 다른 입력 두 개가 구조적으로 다른 출력을 내는지(도구명만 바뀌고 문장이 똑같으면 실패), <b>추적성</b>은 나온 출력의 각 요소를 '어느 규칙 + 어느 입력'에서 왔는지 되짚을 수 있는지를 봅니다. 셋 중 하나라도 실패하면 계획을 반려합니다."}
+];
+
+/* ---------- render glossary ---------- */
+function renderGloss(filter){
+  filter=(filter||"").trim().toLowerCase();
+  var box=document.getElementById('gloss-list'); box.innerHTML='';
+  GLOSSARY.forEach(function(g){
+    var hay=(g.t+' '+g.en+' '+g.d).toLowerCase();
+    if(filter && hay.indexOf(filter)<0) return;
+    var div=document.createElement('div'); div.className='gloss-item'; div.id='gloss-'+slug(g.t);
+    div.innerHTML='<div class="gt">'+esc(g.t)+(g.en?'<span class="en">'+esc(g.en)+'</span>':'')+'</div><div class="gd">'+esc(g.d)+'</div>';
+    box.appendChild(div);
+  });
+}
+function slug(s){return s.replace(/[^a-zA-Z0-9가-힣]/g,'-').toLowerCase();}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ---------- glossary modal open/close ---------- */
+var glossModal=document.getElementById('gloss-modal');
+function openGloss(term){
+  renderGloss('');
+  glossModal.classList.add('show');
+  document.getElementById('gloss-filter').value='';
+  if(term){
+    var el=document.getElementById('gloss-'+slug(term));
+    if(el){el.style.background='var(--toss-blue-bg)'; el.scrollIntoView({block:'center'}); setTimeout(function(){el.style.background='';},1600);}
+  } else {document.getElementById('gloss-filter').focus();}
+}
+function closeGloss(){glossModal.classList.remove('show');}
+document.getElementById('btn-gloss').onclick=function(){openGloss();};
+document.getElementById('gloss-close').onclick=closeGloss;
+glossModal.onclick=function(e){if(e.target===glossModal)closeGloss();};
+document.getElementById('gloss-filter').oninput=function(e){renderGloss(e.target.value);};
+
+/* ---------- inline term click -> open glossary ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('.term');
+  if(t){e.preventDefault(); openGloss(t.getAttribute('data-term')||t.textContent);}
+});
+
+/* ---------- render FAQ ---------- */
+function renderFAQ(){
+  var box=document.getElementById('faq-list'); if(!box) return;
+  FAQ.forEach(function(f,i){
+    var item=document.createElement('div'); item.className='faq-item';
+    item.innerHTML='<button class="faq-q" aria-expanded="false"><span>'+esc(f.q)+'</span><span class="chev">▾</span></button>'
+      +'<div class="faq-a"><div class="faq-a-inner">'+f.a+'</div></div>';
+    box.appendChild(item);
+  });
+  box.addEventListener('click',function(e){
+    var btn=e.target.closest('.faq-q'); if(!btn) return;
+    var exp=btn.getAttribute('aria-expanded')==='true';
+    btn.setAttribute('aria-expanded',String(!exp));
+    var a=btn.nextElementSibling;
+    a.style.maxHeight=exp?'0':(a.scrollHeight+40)+'px';
+  });
+}
+
+/* ---------- tooltip on [data-tip] ---------- */
+var tipPop=document.getElementById('tip-pop');
+document.addEventListener('mouseover',function(e){
+  var el=e.target.closest('[data-tip]'); if(!el) return;
+  tipPop.textContent=el.getAttribute('data-tip');
+  var r=el.getBoundingClientRect();
+  tipPop.style.left=Math.min(Math.max(r.left,8),window.innerWidth-310)+'px';
+  tipPop.style.top=(r.bottom+8)+'px';
+  tipPop.classList.add('show');
+});
+document.addEventListener('mouseout',function(e){
+  if(e.target.closest('[data-tip]')) tipPop.classList.remove('show');
+});
+
+/* ---------- theme ---------- */
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('btn-theme').textContent=t==='dark'?'☀️':'🌙';
+  try{localStorage.setItem('vp-theme',t);}catch(e){}
+}
+(function(){var s='light';try{s=localStorage.getItem('vp-theme')||'light';}catch(e){} setTheme(s);})();
+document.getElementById('btn-theme').onclick=function(){
+  setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+};
+
+/* ---------- progress bar + toc active ---------- */
+var pbar=document.getElementById('progress-bar');
+var tocLinks=Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+function onScroll(){
+  var h=document.documentElement;
+  var sc=h.scrollTop||document.body.scrollTop;
+  var max=h.scrollHeight-h.clientHeight;
+  pbar.style.width=(max>0?(sc/max*100):0)+'%';
+  var cur=null;
+  document.querySelectorAll('section[id], div[id="hero"]').forEach(function(sec){
+    if(sec.getBoundingClientRect().top<120) cur=sec.id;
+  });
+  tocLinks.forEach(function(a){a.classList.toggle('active',a.getAttribute('href')==='#'+cur);});
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+
+/* ---------- bookmark ---------- */
+document.getElementById('btn-bookmark').onclick=function(){
+  try{localStorage.setItem('vp-bookmark',String(window.scrollY)); toast('🔖 현재 위치를 저장했어요');}catch(e){toast('저장 실패');}
+};
+(function(){
+  try{var b=localStorage.getItem('vp-bookmark');
+    if(b && Number(b)>200){setTimeout(function(){toast('🔖 저장한 위치가 있어요 — B로 이동',3200); window.__bm=Number(b);},900);}
+  }catch(e){}
+})();
+
+/* ---------- toast ---------- */
+var toastEl=document.getElementById('toast'), toastTimer;
+function toast(msg,ms){toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){toastEl.classList.remove('show');},ms||2200);}
+
+/* ---------- search highlight ---------- */
+var searchInput=document.getElementById('search-input');
+function clearHL(){
+  document.querySelectorAll('main .hl').forEach(function(m){
+    var p=m.parentNode; p.replaceChild(document.createTextNode(m.textContent),m); p.normalize();
+  });
+}
+function doSearch(q){
+  clearHL();
+  q=q.trim(); if(q.length<3){return;}
+  var rx=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+  var main=document.getElementById('main');
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    if(!n.nodeValue.trim())return NodeFilter.FILTER_REJECT;
+    if(n.parentNode.closest('script,style,.faq-a'))return NodeFilter.FILTER_REJECT;
+    return rx.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+  }});
+  var nodes=[],n; while(n=walker.nextNode())nodes.push(n);
+  var first=null;
+  nodes.forEach(function(node){
+    var span=document.createElement('span');
+    span.innerHTML=esc(node.nodeValue).replace(rx,function(m){return '<span class="hl">'+m+'</span>';});
+    node.parentNode.replaceChild(span,node);
+    if(!first)first=span.querySelector('.hl');
+  });
+  if(first)first.scrollIntoView({block:'center',behavior:'smooth'});
+}
+var stimer;
+searchInput.addEventListener('input',function(e){clearTimeout(stimer); var v=e.target.value; stimer=setTimeout(function(){doSearch(v);},250);});
+
+/* ---------- keyboard shortcuts ---------- */
+document.addEventListener('keydown',function(e){
+  if(/input|textarea/i.test(document.activeElement.tagName)){
+    if(e.key==='Escape'){document.activeElement.blur();}
+    return;
+  }
+  var k=e.key.toLowerCase();
+  if(k==='g'){openGloss();}
+  else if(k==='t'){document.getElementById('btn-theme').click();}
+  else if(k==='b'){
+    if(window.__bm){window.scrollTo({top:window.__bm,behavior:'smooth'}); toast('🔖 저장한 위치로 이동');}
+    else{document.getElementById('btn-bookmark').click();}
+  }
+  else if(e.key==='Escape'){closeGloss();}
+});
+
+/* ---------- self-diagnosis ---------- */
+function initDiag(){
+  var form=document.getElementById('diag-form'); if(!form) return;
+  var btn=document.getElementById('diag-btn'), res=document.getElementById('diag-result');
+  btn.onclick=function(){
+    var boxes=form.querySelectorAll('input[type=checkbox]');
+    var score=0; boxes.forEach(function(b){if(b.checked)score++;});
+    var grade,msg,color;
+    if(score<=1){grade='validated-plan은 과합니다'; color='var(--success)'; msg='지금 일은 바로 하거나 짧은 계획이면 충분한 크기예요. 답이 뻔하거나 즉시 실행 가능한 작업, 단순한 질문에 열 단계 루프를 돌리면 배보다 배꼽이 큽니다. 계획만 리뷰받고 싶다면 이 스킬이 아니라 리뷰 도구를 쓰세요.';}
+    else if(score<=3){grade='계획만 성숙시키면 될지도'; color='var(--toss-blue)'; msg='무엇이 \'됐다\'인지 아직 흐릿하고 채점 기준이 필요하다면 값이 있습니다. 다만 실행까지 지금 안 해도 된다면 축소판 validated-plan-only(Step 0~6)로 계획과 검증 기준만 만들어 두는 선택지가 있어요.';}
+    else{grade='validated-plan이 제격입니다'; color='var(--danger)'; msg='실행 결과를 채점하고 빈틈까지 메워야 하며, 실패하면 파급이 큰 작업입니다. 계획과 채점표를 함께 성숙시키고 메타 검증까지 돌린 뒤 실행→Gap 보완으로 완주하는 전체 루프가 어울립니다.';}
+    res.innerHTML='<div class="grade" style="color:'+color+'">'+grade+' (체크 '+score+'개)</div><p style="margin:8px 0 0">'+msg+'</p>';
+    res.classList.add('show'); res.scrollIntoView({block:'nearest',behavior:'smooth'});
+  };
+}
+
+/* ---------- init after DOM ---------- */
+document.addEventListener('DOMContentLoaded',function(){
+  renderFAQ(); initDiag(); onScroll();
+});
+</script>
+</body>
+</html>
