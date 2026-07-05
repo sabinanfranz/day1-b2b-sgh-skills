@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>development-harness 설계 철학 — 정직함과 겸손을 구조로 강제한다</title>
+<style>
+:root{
+  --toss-blue:#3182F6; --toss-blue-dark:#1B64DA; --toss-blue-bg:#E8F3FF;
+  --bg:#FFFFFF; --surface:#F2F4F6; --bg-elevated:#FFFFFF;
+  --text-strong:#191F28; --text:#333D4B; --text-weak:#6B7684; --text-disabled:#8B95A1;
+  --border:#E5E8EB; --success:#15803D; --warning:#F59E0B; --danger:#F04452;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
+  --r-sm:8px; --r-md:12px; --r-card:20px; --r-pill:999px;
+  --shadow-card:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.04);
+  --ease:cubic-bezier(.25,.46,.45,.94);
+  --maxw:800px;
+}
+[data-theme="dark"]{
+  --toss-blue:#4593FC; --toss-blue-dark:#3182F6; --toss-blue-bg:#1A2733;
+  --bg:#17171C; --surface:#202027; --bg-elevated:#26262C;
+  --text-strong:#F2F4F6; --text:#D1D6DB; --text-weak:#8B95A1; --text-disabled:#6B7684;
+  --border:#2E2E36; --success:#4ADE80; --warning:#FBBF24; --danger:#F87171;
+  --shadow-card:0 1px 3px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.2);
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,sans-serif;
+  font-size:16px; line-height:1.7; letter-spacing:-0.01em; word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+  transition:background .3s var(--ease), color .3s var(--ease);
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important; scroll-behavior:auto!important;}}
+
+/* progress bar */
+#progress-bar{position:fixed; top:0; left:0; height:3px; width:0; background:var(--toss-blue); z-index:200; transition:width .1s linear;}
+
+/* top bar */
+#topbar{position:fixed; top:0; left:0; right:0; height:56px; background:var(--bg-elevated); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:var(--s3); padding:0 var(--s4); z-index:150;}
+#topbar .brand{font-weight:700; color:var(--text-strong); font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+#topbar .spacer{flex:1;}
+.icon-btn{background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:var(--r-sm); padding:6px 10px; font-size:13px; cursor:pointer; white-space:nowrap; transition:background .2s var(--ease), transform .2s var(--ease);}
+.icon-btn:hover{background:var(--toss-blue-bg); transform:translateY(-1px);}
+#search-input{background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:var(--r-pill); padding:7px 14px; font-size:13px; width:150px; transition:width .2s var(--ease), border-color .2s var(--ease); font-family:inherit;}
+#search-input:focus{outline:none; border-color:var(--toss-blue); width:200px;}
+@media(max-width:600px){#search-input{width:90px;} #search-input:focus{width:120px;} #topbar .brand{font-size:13px;}}
+
+/* layout */
+.layout{display:flex; gap:var(--s6); max-width:1120px; margin:0 auto; padding:0 var(--s4);}
+#toc{position:sticky; top:72px; align-self:flex-start; width:230px; max-height:calc(100vh - 96px); overflow-y:auto; padding:var(--s4) 0; flex-shrink:0;}
+#toc h4{font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-weak); margin:0 0 var(--s3);}
+#toc a{display:block; color:var(--text-weak); text-decoration:none; font-size:13.5px; padding:6px var(--s3); border-radius:var(--r-sm); border-left:2px solid transparent; transition:color .2s var(--ease), background .2s var(--ease);}
+#toc a:hover{color:var(--text-strong); background:var(--surface);}
+#toc a.active{color:var(--toss-blue); border-left-color:var(--toss-blue); font-weight:600;}
+@media(max-width:960px){#toc{display:none;}}
+
+main{flex:1; min-width:0; max-width:var(--maxw); margin:0 auto; padding:var(--s7) 0 var(--s9);}
+
+/* headings */
+h1{font-size:clamp(28px,5vw,44px); font-weight:700; line-height:1.3; letter-spacing:-0.02em; color:var(--text-strong); margin:0 0 var(--s4);}
+section>h2{font-size:clamp(24px,3.5vw,30px); font-weight:700; line-height:1.35; color:var(--text-strong); margin:0 0 var(--s4); scroll-margin-top:72px;}
+h3{font-size:20px; font-weight:600; color:var(--text-strong); margin:var(--s6) 0 var(--s3);}
+h4{font-size:16px; font-weight:600; color:var(--text-strong);}
+p{margin:0 0 var(--s4);}
+a{color:var(--toss-blue); text-decoration:none;}
+a:hover{text-decoration:underline;}
+strong{color:var(--text-strong); font-weight:600;}
+code{background:var(--surface); border-radius:var(--r-sm); padding:1px 6px; font-size:13.5px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--text-strong);}
+section{margin-bottom:var(--s8); scroll-margin-top:72px;}
+.sec-num{display:inline-block; font-size:13px; font-weight:700; color:var(--toss-blue); background:var(--toss-blue-bg); border-radius:var(--r-pill); padding:2px 12px; margin-bottom:var(--s3);}
+.lead{font-size:18px; color:var(--text); margin-bottom:var(--s5);}
+ul,ol{padding-left:var(--s5);} li{margin-bottom:var(--s2);}
+
+/* cards */
+.card{background:var(--surface); border-radius:var(--r-card); padding:var(--s5); box-shadow:var(--shadow-card); margin:var(--s4) 0;}
+
+/* hero */
+.hero{padding:var(--s6) 0 var(--s5);}
+.hero .kicker{color:var(--toss-blue); font-weight:700; font-size:14px; letter-spacing:.02em; margin-bottom:var(--s3);}
+.hero .concl{font-size:clamp(20px,3vw,26px); line-height:1.5; color:var(--text-strong); font-weight:600; margin:var(--s4) 0 var(--s6);}
+.metrics{display:grid; grid-template-columns:repeat(4,1fr); gap:var(--s3);}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,1fr);}}
+.metric{background:var(--surface); border-radius:var(--r-card); padding:var(--s5) var(--s4); text-align:center; box-shadow:var(--shadow-card);}
+.metric .num{font-size:clamp(32px,6vw,40px); font-weight:700; color:var(--toss-blue); font-variant-numeric:tabular-nums; line-height:1;}
+.metric .lbl{font-size:13px; color:var(--text-weak); margin-top:var(--s2); line-height:1.4;}
+
+/* tldr */
+.tldr{background:var(--toss-blue-bg); border-radius:var(--r-card); padding:var(--s5) var(--s5) var(--s4); margin:var(--s5) 0 var(--s6);}
+.tldr h2{font-size:18px; margin:0 0 var(--s3); color:var(--text-strong); display:flex; align-items:center; gap:var(--s2);}
+.tldr ol{margin:0; padding-left:var(--s5);}
+.tldr li{margin-bottom:var(--s2);}
+
+/* first-visitor guide */
+.guide{border:1px dashed var(--border); border-radius:var(--r-card); padding:var(--s4) var(--s5); margin:var(--s5) 0; background:var(--bg-elevated); font-size:14.5px; color:var(--text-weak);}
+.guide strong{color:var(--text);}
+
+/* home callout */
+.home-callout{background:var(--toss-blue-bg); border-radius:var(--r-card); padding:var(--s5); margin:var(--s5) 0; position:relative;}
+.home-callout .hc-head{display:flex; align-items:center; gap:var(--s2); font-weight:700; color:var(--toss-blue-dark); font-size:15px; margin-bottom:var(--s3);}
+.home-callout .hc-icon{font-size:20px;}
+.home-callout p{margin:0; color:var(--text);}
+.home-callout .eg{display:block; margin-top:var(--s3); padding-top:var(--s3); border-top:1px solid rgba(49,130,246,.15); font-size:14px; color:var(--text-weak);}
+.home-callout .eg b{color:var(--toss-blue-dark);}
+
+/* note / warn callouts */
+.note{border-left:3px solid var(--toss-blue); background:var(--surface); border-radius:0 var(--r-md) var(--r-md) 0; padding:var(--s3) var(--s4); margin:var(--s4) 0; font-size:15px;}
+.warn{border-left:3px solid var(--warning); background:var(--surface); border-radius:0 var(--r-md) var(--r-md) 0; padding:var(--s3) var(--s4); margin:var(--s4) 0; font-size:15px;}
+.warn strong{color:var(--warning);}
+
+/* tables */
+.table-wrap{overflow-x:auto; margin:var(--s4) 0; border-radius:var(--r-md);}
+table{border-collapse:collapse; width:100%; font-size:14.5px; background:var(--bg-elevated); border-radius:var(--r-md); overflow:hidden;}
+th,td{text-align:left; padding:var(--s3) var(--s4); border-bottom:1px solid var(--border); vertical-align:top;}
+th{background:var(--surface); color:var(--text-strong); font-weight:600; font-size:13.5px; white-space:nowrap;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--toss-blue-bg);}
+td .lvl{font-weight:700; color:var(--toss-blue);}
+.map-ok{color:var(--success); font-weight:700;}
+.pass{color:var(--success); font-weight:700;} .fail{color:var(--danger); font-weight:700;}
+
+/* glossary term inline */
+.term{color:var(--toss-blue); border-bottom:1px dashed var(--toss-blue); cursor:help; font-weight:500;}
+
+/* tooltip cells */
+[data-tip]{position:relative; cursor:help;}
+.tip-pop{position:fixed; z-index:300; background:var(--text-strong); color:var(--bg); padding:8px 12px; border-radius:var(--r-sm); font-size:13px; max-width:300px; line-height:1.5; box-shadow:var(--shadow-card); pointer-events:none; opacity:0; transition:opacity .15s var(--ease);}
+.tip-pop.show{opacity:1;}
+
+/* belief cards (5 beliefs) */
+.belief{background:var(--bg-elevated); border:1.5px solid var(--border); border-radius:var(--r-card); padding:var(--s5); margin:var(--s4) 0; box-shadow:var(--shadow-card);}
+.belief .bel-head{display:flex; align-items:baseline; gap:var(--s3); flex-wrap:wrap; margin-bottom:var(--s2);}
+.belief .bel-n{flex-shrink:0; width:34px; height:34px; border-radius:var(--r-md); background:var(--toss-blue-bg); color:var(--toss-blue); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px;}
+.belief .bel-t{font-weight:700; color:var(--text-strong); font-size:17px;}
+.belief .bel-d{font-size:15px; color:var(--text); margin:var(--s2) 0 var(--s3);}
+.belief .bel-anchor{display:flex; gap:var(--s2); align-items:flex-start; font-size:13.5px; color:var(--text-weak); background:var(--surface); border-radius:var(--r-md); padding:var(--s3) var(--s4);}
+.belief .bel-anchor .k{font-weight:700; color:var(--toss-blue-dark); white-space:nowrap;}
+
+/* recursive/fractal visual */
+.rec-block{margin:var(--s5) 0;}
+.rec-cap{font-size:13px; font-weight:700; color:var(--toss-blue); background:var(--toss-blue-bg); border-radius:var(--r-pill); padding:2px 12px; display:inline-block; margin-bottom:var(--s3);}
+/* 5-part loop strip */
+.parts{display:flex; align-items:stretch; gap:var(--s2); flex-wrap:wrap;}
+.part{flex:1; min-width:96px; background:var(--bg-elevated); border:1.5px solid var(--border); border-radius:var(--r-md); padding:var(--s3) var(--s2); text-align:center; box-shadow:var(--shadow-card);}
+.part .pn{font-size:12px; font-weight:700; color:var(--toss-blue);}
+.part .pt{font-size:13.5px; font-weight:600; color:var(--text-strong); margin-top:2px; line-height:1.3;}
+.part.loop{border-color:var(--toss-blue); background:var(--toss-blue-bg);}
+.parts-arr{display:flex; align-items:center; color:var(--text-disabled); font-size:18px; flex-shrink:0;}
+.loopback{text-align:center; color:var(--toss-blue); font-size:13.5px; font-weight:600; margin-top:var(--s2); background:var(--toss-blue-bg); border-radius:var(--r-pill); padding:4px 14px; display:inline-block;}
+/* 3-size assembly */
+.sizes{display:grid; grid-template-columns:repeat(3,1fr); gap:var(--s3); margin:var(--s3) 0;}
+@media(max-width:600px){.sizes{grid-template-columns:1fr;}}
+.size-card{background:var(--bg-elevated); border:1.5px solid var(--border); border-radius:var(--r-md); padding:var(--s4); box-shadow:var(--shadow-card);}
+.size-card .sz-k{font-size:13px; font-weight:700; color:var(--toss-blue); margin-bottom:var(--s1);}
+.size-card .sz-d{font-size:14px; color:var(--text);}
+.size-card.big{border-color:var(--toss-blue);}
+/* nesting boxes with up/down arrows */
+.nest{display:flex; flex-direction:column; align-items:center; gap:0; margin:var(--s4) 0;}
+.nest-box{background:var(--bg-elevated); border:1.5px solid var(--border); border-radius:var(--r-md); padding:var(--s3) var(--s5); text-align:center; max-width:420px; width:100%; box-shadow:var(--shadow-card);}
+.nest-box.big{border-color:var(--toss-blue); background:var(--toss-blue-bg);}
+.nest-box .nb-t{font-weight:700; color:var(--text-strong); font-size:15px;}
+.nest-box .nb-s{font-size:12.5px; color:var(--text-weak); margin-top:2px;}
+.nest-arrows{display:flex; gap:var(--s6); align-items:center; padding:var(--s2) 0;}
+.nest-arrows .na{display:flex; flex-direction:column; align-items:center; font-size:12.5px; font-weight:600;}
+.nest-arrows .na.down{color:var(--text-weak);}
+.nest-arrows .na.up{color:var(--toss-blue);}
+.nest-arrows .na .ar{font-size:20px; line-height:1;}
+
+/* one-sentence closing */
+.one-liner{background:var(--toss-blue-bg); border-radius:var(--r-card); padding:var(--s6) var(--s5); margin:var(--s5) 0; border-left:5px solid var(--toss-blue);}
+.one-liner p{margin:0; font-size:clamp(17px,2.4vw,21px); line-height:1.65; color:var(--text-strong); font-weight:600;}
+
+/* chips row */
+.chips{display:flex; align-items:center; gap:var(--s2); flex-wrap:wrap; margin:var(--s4) 0;}
+.chip{background:var(--surface); border:1px solid var(--border); border-radius:var(--r-pill); padding:6px 14px; font-size:13.5px; color:var(--text); font-weight:500;}
+.chip.accent{background:var(--toss-blue-bg); color:var(--toss-blue-dark); border-color:transparent; font-weight:600;}
+.chip-arr{color:var(--text-disabled);}
+
+/* self-diagnosis */
+.diag{background:var(--surface); border-radius:var(--r-card); padding:var(--s5); margin:var(--s4) 0;}
+.diag label{display:flex; align-items:flex-start; gap:var(--s3); padding:var(--s3) 0; cursor:pointer; font-size:15px; border-bottom:1px solid var(--border);}
+.diag label:last-of-type{border-bottom:none;}
+.diag input[type=checkbox]{width:20px; height:20px; margin-top:2px; accent-color:var(--toss-blue); flex-shrink:0;}
+.diag-result{margin-top:var(--s4); padding:var(--s4); border-radius:var(--r-md); background:var(--bg-elevated); font-size:15px; display:none;}
+.diag-result.show{display:block;}
+.diag-result .grade{font-size:20px; font-weight:700;}
+
+/* FAQ accordion */
+.faq-item{border-bottom:1px solid var(--border);}
+.faq-q{width:100%; text-align:left; background:none; border:none; padding:var(--s4) 0; font-size:16px; font-weight:600; color:var(--text-strong); cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:var(--s3); font-family:inherit;}
+.faq-q .chev{color:var(--toss-blue); transition:transform .2s var(--ease); flex-shrink:0;}
+.faq-q[aria-expanded="true"] .chev{transform:rotate(180deg);}
+.faq-a{max-height:0; overflow:hidden; transition:max-height .3s var(--ease); font-size:15px; color:var(--text);}
+.faq-a .faq-a-inner{padding:0 0 var(--s4);}
+
+/* glossary modal */
+.modal-back{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:400; display:none; align-items:flex-start; justify-content:center; padding:var(--s7) var(--s4);}
+.modal-back.show{display:flex;}
+.modal{background:var(--bg-elevated); border-radius:var(--r-card); max-width:640px; width:100%; max-height:80vh; overflow-y:auto; box-shadow:var(--shadow-card); padding:var(--s5);}
+.modal h3{margin-top:0;}
+.modal .close{float:right; background:var(--surface); border:none; border-radius:var(--r-sm); width:32px; height:32px; font-size:18px; cursor:pointer; color:var(--text);}
+.gloss-search{width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface); color:var(--text); font-size:14px; margin-bottom:var(--s4); font-family:inherit;}
+.gloss-search:focus{outline:none; border-color:var(--toss-blue);}
+.gloss-item{padding:var(--s3) 0; border-bottom:1px solid var(--border);}
+.gloss-item:last-child{border-bottom:none;}
+.gloss-item .gt{font-weight:700; color:var(--text-strong);}
+.gloss-item .gt .en{font-weight:400; color:var(--text-weak); font-size:13px; margin-left:6px;}
+.gloss-item .gd{font-size:14px; color:var(--text); margin-top:2px;}
+
+/* highlight search */
+.hl{background:var(--warning); color:#191F28; border-radius:3px; padding:0 2px;}
+
+/* version badge */
+.vbadge{display:inline-block; background:var(--toss-blue-bg); color:var(--toss-blue-dark); border-radius:var(--r-pill); padding:0 7px; font-size:11px; font-weight:700; letter-spacing:.02em; vertical-align:middle; margin-left:4px; white-space:nowrap;}
+
+/* toast */
+#toast{position:fixed; bottom:var(--s5); left:50%; transform:translateX(-50%) translateY(20px); background:var(--text-strong); color:var(--bg); padding:12px 20px; border-radius:var(--r-pill); font-size:14px; opacity:0; pointer-events:none; transition:opacity .25s var(--ease), transform .25s var(--ease); z-index:500;}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+footer{border-top:1px solid var(--border); margin-top:var(--s8); padding-top:var(--s5); color:var(--text-weak); font-size:13.5px;}
+.kbd{display:inline-block; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:1px 7px; font-size:12px; font-family:inherit; color:var(--text);}
+</style>
+</head>
+<body>
+<div id="progress-bar"></div>
+
+<div id="topbar">
+  <button class="icon-btn" id="btn-gloss" title="용어집 (G)">📖 용어집</button>
+  <span class="brand">development-harness 설계 철학</span>
+  <span class="spacer"></span>
+  <input id="search-input" type="text" placeholder="🔍 검색 (3자+)" aria-label="본문 검색">
+  <button class="icon-btn" id="btn-bookmark" title="북마크 (B)">🔖</button>
+  <button class="icon-btn" id="btn-theme" title="다크 모드 (T)">🌙</button>
+</div>
+
+<div class="layout">
+  <nav id="toc">
+    <h4>목차</h4>
+    <a href="#hero">개요</a>
+    <a href="#tldr">3분 요약</a>
+    <a href="#s1">1. 다섯 가지 믿음</a>
+    <a href="#s2">2. 하나로 묶으면</a>
+    <a href="#s3">3. 재귀적이면서 모듈적</a>
+    <a href="#s4">4. 한 문장</a>
+    <a href="#diag-sec">자가진단</a>
+    <a href="#faq-sec">FAQ</a>
+    <a href="#map-sec">섹션 매핑</a>
+  </nav>
+
+  <main id="main">
+    <!-- HERO -->
+    <div id="hero" class="hero">
+      <div class="kicker">development-harness · 설계 철학</div>
+      <h1>정직함과 겸손을, 의지력이 아니라 구조로</h1>
+      <p class="concl">규칙(rulebook)이 “무엇을 하라”라면, 이 문서는 그 규칙들이 <strong>어떤 믿음</strong>에서 나왔는지를 담는다. 이 스킬이 왜 이렇게 깐깐한지 — 핵심은 하나다. 사람의 <strong>예측 가능한 약점</strong>을 “조심하자”는 다짐이 아니라 통과 못 하면 넘어갈 수 없는 <strong>구조</strong>로 막는다.</p>
+      <div class="metrics">
+        <div class="metric"><div class="num">5</div><div class="lbl">가지 믿음</div></div>
+        <div class="metric"><div class="num">5</div><div class="lbl">부품 (반복)</div></div>
+        <div class="metric"><div class="num">3</div><div class="lbl">크기 (조립)</div></div>
+        <div class="metric"><div class="num">1</div><div class="lbl">구조 (재귀)</div></div>
+      </div>
+    </div>
+    <!-- TLDR -->
+    <div id="tldr" class="tldr">
+      <h2>⚡ 3분 요약</h2>
+      <ol>
+        <li><strong>이 스킬은 다섯 가지 믿음 위에 서 있다.</strong> 정성은 크기에 맞춰서, ‘됐다’는 말 대신 증거로, 위험은 규모가 아니라 <span class="term" data-term="번짐">번짐</span>으로, 머릿속에 있는 건 없는 것, 그리고 내 판단조차 의심한다.</li>
+        <li><strong>다섯을 한 줄로 묶으면 — 정직함과 겸손을 의지력이 아니라 구조로 강제한다.</strong> ‘조심성 있는 사람이 돼라’고 요구하는 대신, 조심하지 않으면 통과가 안 되게 만든다. 이 태도는 사람에게도 <span class="term" data-term="AI에도 적용">AI에게도 똑같이</span> 적용된다.</li>
+        <li><strong>구조는 재귀적이면서 모듈적이다.</strong> 부품은 크기와 상관없이 늘 다섯 개로 반복되고(<span class="term" data-term="자기 유사">자기 유사</span>), 크기(작은·중간·큰)는 그 부품들의 조립법이 다른 것뿐이다(<span class="term" data-term="모듈">모듈</span>).</li>
+        <li><strong>큰 일의 ‘실행’ 자리에 같은 기계가 다시 들어간다.</strong> 이게 프로그래밍의 <span class="term" data-term="재귀">재귀(recursion)</span>다 — 작은 건 바로 처리(<span class="term" data-term="base case">base case</span>), 큰 건 쪼개서 자기 자신을 부르고 결과를 합친다(<span class="term" data-term="recursive case">recursive case</span>).</li>
+        <li><strong>핵심은 위로 되돌리는 화살표(<span class="term" data-term="정렬">정렬</span>)다.</strong> 아래로 쪼개기만 하면 죽은 조직도지만, 조각의 결과를 위로 올려 상위 계획을 다시 짜기 때문에 <strong>살아있는 루프</strong>가 된다.</li>
+      </ol>
+    </div>
+
+    <!-- GUIDE -->
+    <div class="guide">
+      📖 <strong>이 문서 읽는 법.</strong> 각 섹션은 개념 설명이 먼저 나오고, 끝에 <strong>🏠 비개발자가 이해한다면?</strong> 카드로 ‘집 공사’ 비유를 붙였어요. 개발 배경이 없다면 🏠 카드부터 훑어도 전체 그림이 잡힙니다. 위쪽 <span class="kbd">📖 용어집</span>(단축키 <span class="kbd">G</span>)에서 낯선 용어를 바로 찾아볼 수 있고, <span class="kbd">🔍</span> 검색·<span class="kbd">🔖</span> 북마크(<span class="kbd">B</span>)·<span class="kbd">🌙</span> 다크 모드(<span class="kbd">T</span>)도 함께 씁니다. 파란 점선 용어는 눌러 뜻을 볼 수 있어요.
+    </div>
+    <div class="guide">
+      🧩 <strong>이건 스킬의 ‘왜’를 담은 자매 문서입니다.</strong> 무엇을 어떻게 하는지는 <a href="development-harness-정리.html">development-harness 정리</a>와 <a href="validated-plan-정리.html">validated-plan 정리</a>에서 다룹니다. 이 페이지는 그 규칙들이 나온 <strong>믿음과 구조</strong>만 봅니다.
+    </div>
+
+    <!-- SECTION 1: 다섯 가지 믿음 -->
+    <section id="s1">
+      <span class="sec-num">01</span>
+      <h2>다섯 가지 믿음</h2>
+      <p class="lead">각 믿음은 추상적인 다짐이 아니라, 스킬의 실제 설계 선택에 그대로 박혀 있다. 오른쪽 회색 칸이 그 믿음이 앉은 자리다.</p>
+
+      <div class="belief">
+        <div class="bel-head"><span class="bel-n">1</span><span class="bel-t">크기에 맞는 정성 — 전구 갈면서 설계사무소를 부르지 않는다</span></div>
+        <p class="bel-d"><span class="term" data-term="R1~R6">R1~R6</span>로 일의 무게를 재고 <span class="term" data-term="Level 0~3">Level 0~3</span>으로 나눈 건, <strong>신중함도 낭비가 될 수 있다</strong>는 믿음이다. 작은 일에 거창한 절차를 씌우면 사람들이 결국 절차 자체를 버린다. 정성은 많을수록 좋은 게 아니라 <strong>맞을수록</strong> 좋다.</p>
+        <div class="bel-anchor"><span class="k">박힌 자리 →</span><span>난이도 sizing(R1~R6)과 Level 0~3 분기. 작은 일은 가볍게 통과시켜 절차 이탈을 막는다.</span></div>
+      </div>
+
+      <div class="belief">
+        <div class="bel-head"><span class="bel-n">2</span><span class="bel-t">“됐다”는 말은 안 믿는다, 증거만 믿는다</span></div>
+        <p class="bel-d">완료를 <code>검증 + 검수 + 증거 + 정합성 + 핸드오프</code>로 정의하고 “테스트 통과 ≠ <span class="term" data-term="검수">검수</span>”라 못 박았다. 완성은 만든 사람이 선언하는 게 아니라 증명되는 것이고, <strong>“시킨 대로 됐나(<span class="term" data-term="검증">검증</span>)”와 “원하던 게 맞나(<span class="term" data-term="검수">검수</span>)”는 다른 질문</strong>이다.</p>
+        <div class="bel-anchor"><span class="k">박힌 자리 →</span><span>완료의 정의를 5요소(검증·검수·증거·<span class="term" data-term="정합성">정합성</span>·<span class="term" data-term="핸드오프">핸드오프</span>)로 못박고, 증거 없는 자기 선언을 금지한다.</span></div>
+      </div>
+
+      <div class="belief">
+        <div class="bel-head"><span class="bel-n">3</span><span class="bel-t">위험은 크기가 아니라 번짐으로 잰다</span></div>
+        <p class="bel-d"><span class="term" data-term="강제 상향">강제 상향</span> 규칙 — 작아 보여도 스키마·계약·사용자 대면을 건드리면 무조건 등급을 올린다. <strong>조용히 남을 깨뜨리는 작은 일이 요란한 큰 일보다 위험하다.</strong> 눈에 보이는 규모가 아니라 보이지 않는 파급(<span class="term" data-term="번짐">번짐</span>)을 두려워한다.</p>
+        <div class="bel-anchor"><span class="k">박힌 자리 →</span><span>강제 상향 규칙. 스키마·계약·사용자 대면을 건드리는 변경은 크기와 무관하게 등급을 올린다.</span></div>
+      </div>
+
+      <div class="belief">
+        <div class="bel-head"><span class="bel-n">4</span><span class="bel-t">내 머릿속에 있는 건, 없는 거다</span></div>
+        <p class="bel-d"><span class="term" data-term="핸드오프">핸드오프</span>를 ‘요약’이 아니라 ‘<span class="term" data-term="재개 계약">재개 계약</span>’으로 격상시켰다. <strong>다음 사람(또는 내일의 나)이 이어받지 못하면 그건 안 끝난 것.</strong> <span class="term" data-term="v2.1 개정">v2.1 개정</span> 자체가 이 철학의 실천이었다 — “작성자 머릿속에 있어서 돌아가던 규칙”을 전부 파일로 꺼낸 작업이었으니까.</p>
+        <div class="bel-anchor"><span class="k">박힌 자리 →</span><span>핸드오프를 재개 계약으로 격상. 다음 실행자가 되묻지 않고 이어받을 수 있어야 완료로 인정한다.</span></div>
+      </div>
+
+      <div class="belief">
+        <div class="bel-head"><span class="bel-n">5</span><span class="bel-t">내 판단조차 의심한다</span></div>
+        <p class="bel-d">검증 기준을 다시 검증하는 <span class="term" data-term="메타 검증">메타 검증</span>, 등급을 다시 매기는 재채점, “애매하면 무거운 쪽”으로 붙는 하향 규칙. 자기 확신을 경계하는 겸손이 구조로 박혀 있다. <strong>내가 만든 채점표가 허술할 수 있다</strong>는 걸 인정하고 채점표를 채점한다.</p>
+        <div class="bel-anchor"><span class="k">박힌 자리 →</span><span>메타 검증·재채점·“애매하면 무거운 쪽” 하향 규칙. 자기 판단을 한 번 더 검사하는 장치를 박아 둔다.</span></div>
+      </div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>집 공사 현장의 <strong>다섯 가지 원칙</strong>이라고 보면 됩니다. ① 전구 하나 갈면서 설계사무소를 부르지 않듯, 일 크기에 맞게 정성을 씁니다. ② “다 됐어요”라는 말 대신 준공검사 서류로 증명하게 하고요. ③ 벽에 못 하나 박는 작은 일이라도 그게 배관을 건드리면 큰일이라, 크기가 아니라 <strong>파급</strong>으로 위험을 잽니다. ④ 담당자 머릿속에만 있는 시공 노하우는 없는 것으로 치고 전부 서류로 남기게 하죠. ⑤ 심지어 준공검사 기준표 자체가 허술할 수 있으니 감리가 그 기준표를 다시 검토합니다.</p>
+        <span class="eg">예: 콘센트 위치만 옮기는 작은 공사라도 그게 <b>전기 배선(계약·스키마에 해당)</b>을 건드리면, 규모는 작아도 “큰 공사” 절차로 올려서 다룬다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 2: 하나로 묶으면 -->
+    <section id="s2">
+      <span class="sec-num">02</span>
+      <h2>하나로 묶으면</h2>
+      <p class="lead">다섯 가지 믿음은 결국 하나로 수렴한다.</p>
+
+      <div class="one-liner">
+        <p>정직함과 겸손을, 의지력이 아니라 구조로 강제한다.</p>
+      </div>
+
+      <p>사람은 원래 자기가 한 일을 ‘됐다’고 믿고 싶어 하고, 자기 판단을 과신하고, 급하면 인수인계를 건너뛴다. 이 스킬은 그 <strong>예측 가능한 인간적 약점</strong>을 “조심하자”는 다짐이 아니라 게이트·증거·계약이라는 <strong>장치</strong>로 막는다. 조심성 있는 사람이 되라고 요구하는 대신, 조심하지 않으면 통과가 안 되게 만든다.</p>
+
+      <p>그리고 이 철학은 사람에게만이 아니라 <strong><span class="term" data-term="AI에도 적용">AI에게도 똑같이 적용된다.</span></strong> 스킬이 실행자(사람이든 Claude든)를 “알아서 신중하게”라고 믿지 않고 증거를 요구하는 건, “누가 일하든 신뢰는 증거 위에서만 준다”는 일관된 태도다.</p>
+
+      <div class="chips">
+        <span class="chip" data-tip="사람은 자기가 한 일을 '됐다'고 믿고 싶어 하고, 판단을 과신하고, 급하면 인수인계를 건너뛴다.">예측 가능한 약점</span><span class="chip-arr">→</span>
+        <span class="chip accent" data-tip="'조심하자'는 다짐이 아니라 게이트·증거·재개 계약이라는 장치로 막는다.">구조로 강제</span><span class="chip-arr">→</span>
+        <span class="chip accent" data-tip="실행자가 사람이든 Claude든, 신뢰는 증거 위에서만 준다.">사람에게도 · AI에게도</span>
+      </div>
+
+      <div class="note">한 문장 요약 — <strong>조심성을 사람의 의지에 맡기지 않고, 조심하지 않으면 통과가 안 되는 구조로 바꾼다.</strong> 그 잣대는 실행자가 사람이든 AI든 똑같이 적용된다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>“꼼꼼한 목수를 믿자”가 아니라, <strong>꼼꼼하지 않으면 준공 도장이 안 찍히는 검사 절차</strong>를 만드는 겁니다. 사람은 바쁘면 “대충 됐겠지” 하고 넘어가고, 자기 시공을 과신하고, 다음 팀에 인수인계를 빼먹기 마련이죠. 그래서 그 약점을 개인 성실성에 기대지 않고 서류·검사·인계 절차로 막습니다. 그리고 이 원칙은 사람 목수든 로봇 시공기든 똑같이 적용돼요 — “누가 지었든 검사는 통과해야 한다”는 겁니다.</p>
+        <span class="eg">예: “이번엔 꼭 서류 잘 챙기자”는 다짐 대신, <b>서류가 없으면 준공검사 자체가 안 열리게</b> 시스템을 짜 두면 의지력과 무관하게 매번 챙겨진다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 재귀적이면서 모듈적 -->
+    <section id="s3">
+      <span class="sec-num">03</span>
+      <h2>구조: 재귀적이면서 모듈적</h2>
+      <p class="lead">이 스킬이 “맞다”고 느껴지는 더 깊은 이유 — 이 모양은 스킬이 억지로 씌운 게 아니라 <strong>만드는 일의 본래 모양</strong>을 비춘 것이다.</p>
+
+      <div class="rec-block">
+        <span class="rec-cap">부품은 늘 다섯 개다 (크기와 상관없이 반복 — <span class="term" data-term="자기 유사">자기 유사</span>)</span>
+        <div class="parts">
+          <div class="part"><div class="pn">①</div><div class="pt">크기 재기</div></div>
+          <div class="parts-arr">→</div>
+          <div class="part"><div class="pn">②</div><div class="pt">계획</div></div>
+          <div class="parts-arr">→</div>
+          <div class="part"><div class="pn">③</div><div class="pt">실행</div></div>
+          <div class="parts-arr">→</div>
+          <div class="part"><div class="pn">④</div><div class="pt">검증·검수</div></div>
+          <div class="parts-arr">→</div>
+          <div class="part loop"><div class="pn">⑤</div><div class="pt">정렬·인계</div></div>
+        </div>
+        <div style="text-align:center"><span class="loopback">⑤ → ① 다시 반복 (자기 유사 루프)</span></div>
+      </div>
+
+      <div class="rec-block">
+        <span class="rec-cap">크기는 정성의 ‘양’이 아니라 부품의 ‘조립법’이 다른 것이다 (<span class="term" data-term="모듈">모듈</span>)</span>
+        <div class="sizes">
+          <div class="size-card"><div class="sz-k">작은 일</div><div class="sz-d">계획 + 실행</div></div>
+          <div class="size-card"><div class="sz-k">중간 일</div><div class="sz-d">계획 + <strong>검증세트</strong> + 실행 + 검증·검수</div></div>
+          <div class="size-card big"><div class="sz-k">큰 일</div><div class="sz-d"><strong>먼저 쪼개기</strong> + 각 조각을 다시 이 기계에 넣기</div></div>
+        </div>
+      </div>
+
+      <div class="rec-block">
+        <span class="rec-cap">큰 일의 ‘실행’ 자리에 같은 기계가 다시 들어간다 (<span class="term" data-term="재귀">재귀</span>)</span>
+        <div class="nest">
+          <div class="nest-box big"><div class="nb-t">큰 작업 (Wave)</div><div class="nb-s">먼저 쪼갠다</div></div>
+          <div class="nest-arrows">
+            <div class="na down"><span class="ar">↓</span><span>쪼개기 (분해)</span></div>
+            <div class="na up"><span class="ar">↑</span><span>정렬 (다시 짜기)</span></div>
+          </div>
+          <div class="nest-box"><div class="nb-t">중간 작업 (조각)</div><div class="nb-s">각 조각도 다시 크기를 재고 레벨을 고른다</div></div>
+          <div class="nest-arrows">
+            <div class="na down"><span class="ar">↓</span><span>쪼개기 (분해)</span></div>
+            <div class="na up"><span class="ar">↑</span><span>정렬 (다시 짜기)</span></div>
+          </div>
+          <div class="nest-box"><div class="nb-t">작은 작업</div><div class="nb-s">바로 처리 (base case)</div></div>
+        </div>
+      </div>
+
+      <p>핵심은 <strong>위로 되돌리는 화살표(<span class="term" data-term="정렬">정렬</span>)</strong>다. 위→아래로 쪼개기만 하면 죽은 조직도(트리)지만, 조각 하나 끝날 때마다 그 결과를 위로 올려 상위 계획을 다시 맞추기 때문에 트리가 아니라 <strong>살아있는 루프</strong>가 된다. <code>아래로 쪼개 → 해봐 → 위로 맞춰 → 다시 짜.</code> 이 되돌림이 없으면 재귀가 아니라 그냥 계층이다.</p>
+
+      <p>이건 프로그래밍에서 말하는 <strong><span class="term" data-term="재귀">재귀(recursion)</span></strong> 바로 그 구조다 — 작은 건 그냥 처리(<span class="term" data-term="base case">base case</span>), 큰 건 쪼개서 자기 자신을 불러 처리하고 결과를 합치기(<span class="term" data-term="recursive case">recursive case</span>). 코드가 아니라 <strong>일의 감각</strong>으로 도달한 같은 결론이다.</p>
+
+      <div class="note">그리고 5번 부품이 항상 <code>정렬·인계</code>로 끝나는 건 우연이 아니다 — “내 머릿속에 있는 건 없는 것”(믿음 4)이라 매 조각마다 반드시 위로 넘겨야 한다는 그 믿음이 <strong>구조로 박힌 자리</strong>다.</div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>큰 리모델링을 생각해 보세요. 전체 공사(큰 일)를 그냥 통째로 하는 게 아니라 <strong>방별 공사(중간)로 쪼개고, 그걸 다시 벽·바닥 같은 작은 작업으로 쪼갭니다.</strong> 그런데 여기서 중요한 건, 작은 공사가 끝날 때마다 배운 걸 <strong>위로 되돌려</strong> 전체 계획을 고친다는 점이에요. “안방 바닥을 뜯어 보니 습기가 있더라” → 그럼 거실 공사 계획도 방수부터 다시 짭니다. 아래로 쪼개기만 하고 위로 안 올리면 그냥 죽은 공정표지만, 되돌림이 있으면 살아 움직이는 공사가 되죠. 작은 공사든 큰 공사든 <strong>‘크기 재고 → 계획 → 시공 → 검사 → 인계’ 다섯 단계는 똑같이 반복</strong>됩니다 — 크기만 바뀔 뿐 방법은 자기 자신을 반복하는 거예요.</p>
+        <span class="eg">예: 주방 공사 중 “배관이 낡았다”를 발견하면 → 그 사실을 <b>위로 올려(정렬)</b> 욕실·세탁실 공사 계획까지 배관 교체를 넣어 다시 짠다. 이 되돌림이 트리를 살아있는 루프로 만든다.</span>
+      </div>
+    </section>
+
+    <!-- SECTION 4: 한 문장 -->
+    <section id="s4">
+      <span class="sec-num">04</span>
+      <h2>한 문장</h2>
+      <p class="lead">다섯 믿음과 재귀 구조를 전부 담은 마지막 한 문장.</p>
+
+      <div class="one-liner">
+        <p>작은 일엔 가볍게, 큰 일엔 무겁게. ‘됐다’는 말 대신 증거를 남기고, 다음 사람이 이어받게 넘긴다 — 나 자신조차 못 믿는다는 겸손을 규칙으로 만들어서. 개발은 큰 걸 작게 쪼개 같은 방식으로 풀고, 작은 데서 배운 걸 큰 데로 되돌려 다시 짜는 일이다. 크기만 바뀔 뿐, 방법은 자기 자신을 반복한다.</p>
+      </div>
+
+      <div class="home-callout">
+        <div class="hc-head"><span class="hc-icon">🏠</span> 비개발자가 이해한다면?</div>
+        <p>한 줄로 줄이면 이렇습니다 — <strong>작은 공사엔 가볍게, 큰 공사엔 꼼꼼하게. “다 됐어요”라는 말 대신 검사 서류를 남기고, 다음 팀이 바로 이어받게 넘긴다.</strong> 그것도 “내가 놓쳤을 수 있다”는 겸손을 개인 성격이 아니라 아예 절차로 박아서요. 큰 공사는 작은 공사로 쪼개 같은 방식으로 하고, 작은 데서 배운 걸 위로 되돌려 전체 설계를 고칩니다. 규모만 다를 뿐, 일하는 방식은 어디서나 똑같이 반복돼요.</p>
+        <span class="eg">예: 이 한 문장이 다섯 믿음(크기·증거·번짐·인계·겸손)과 재귀 구조(쪼개고 → 되돌리고 → 다시 짜기)를 모두 품고 있다.</span>
+      </div>
+    </section>
+
+    <!-- DIAG -->
+    <section id="diag-sec">
+      <span class="sec-num">자가진단</span>
+      <h2>당신은 이미 이 철학으로 일하고 있나?</h2>
+      <p class="lead">개발자든 아니든, 아래에서 <strong>지금 당신의 일하는 방식에 해당하는 항목</strong>을 체크해 보세요. 가벼운 거울입니다.</p>
+      <div class="diag">
+        <form id="diag-form">
+          <label><input type="checkbox">일의 크기에 맞춰 정성을 조절한다 — 작은 일에 큰 절차를 씌우지 않는다 (믿음 1)</label>
+          <label><input type="checkbox">“다 됐다”는 느낌 대신 증거로 완료를 판단한다. ‘시킨 대로 됐나’와 ‘원하던 게 맞나’를 구분한다 (믿음 2)</label>
+          <label><input type="checkbox">작아 보여도 남에게 번질 수 있는 일은 조심스럽게 다룬다 (믿음 3)</label>
+          <label><input type="checkbox">내 머릿속에만 있는 건 없는 것으로 치고, 다음 사람이 이어받게 남긴다 (믿음 4)</label>
+          <label><input type="checkbox">내 판단이 틀렸을 수 있다고 보고, 한 번 더 되짚어 본다 (믿음 5)</label>
+        </form>
+        <button class="icon-btn" id="diag-btn" style="margin-top:16px; background:var(--toss-blue); color:#fff; border-color:var(--toss-blue); padding:10px 20px; font-size:14px; font-weight:600;">진단 보기</button>
+        <div class="diag-result" id="diag-result"></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq-sec">
+      <span class="sec-num">FAQ</span>
+      <h2>자주 묻는 질문</h2>
+      <p class="lead">이 문서를 읽은 사람이 실제로 던질 만한 질문들.</p>
+      <div id="faq-list"></div>
+    </section>
+
+    <!-- MAP -->
+    <section id="map-sec">
+      <span class="sec-num">매핑</span>
+      <h2>원문 헤더 ↔ 섹션 매핑</h2>
+      <p class="lead">원본 <code>PHILOSOPHY.md</code>의 헤더가 이 페이지의 섹션과 어떻게 대응하는지. 원문 4개 헤더가 4개 섹션에 1:1로 들어갔고, Hero·3분 요약·용어집·FAQ·자가진단·이 매핑 표가 이해를 돕는 요소로 더해졌습니다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>원문 헤더 (PHILOSOPHY.md)</th><th>이 페이지 섹션</th><th>상태</th></tr></thead>
+          <tbody>
+            <tr><td>다섯 가지 믿음</td><td><a href="#s1">§1 다섯 가지 믿음</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>하나로 묶으면</td><td><a href="#s2">§2 하나로 묶으면</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>구조: 재귀적이면서 모듈적</td><td><a href="#s3">§3 재귀적이면서 모듈적</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>한 문장</td><td><a href="#s4">§4 한 문장</a></td><td class="map-ok">✔</td></tr>
+            <tr><td>(문서 서두 — 규칙 vs 믿음)</td><td><a href="#hero">Hero</a> · <a href="#tldr">3분 요약</a></td><td class="map-ok">✔</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="color:var(--text-weak);font-size:14px">추가 페이지 요소: 용어집 · FAQ · 자가진단 · 이 매핑 표. 🏠 비개발자 콜아웃은 4개 섹션 하단 + 읽는 법 안내에 모두 반영. 원문에 없는 새 주장은 넣지 않았고, 재귀 구조의 ASCII 도식은 HTML/CSS 시각으로 옮겼습니다.</p>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <p><strong>development-harness 설계 철학</strong> — 정직함과 겸손을, 의지력이 아니라 구조로 강제한다. 규칙 뒤의 ‘왜’를 담은 문서.</p>
+      <p>자매 문서: <a href="development-harness-정리.html">development-harness 정리</a> · <a href="validated-plan-정리.html">validated-plan 정리</a> · 마켓플레이스 <a href="https://github.com/sabinanfranz/day1-b2b-sgh-skills" target="_blank" rel="noopener">day1-b2b-sgh-skills</a>.</p>
+      <p>단축키: <span class="kbd">G</span> 용어집 · <span class="kbd">T</span> 다크 모드 · <span class="kbd">B</span> 북마크 · <span class="kbd">Esc</span> 닫기 · 상단에서 검색.</p>
+    </footer>
+  </main>
+</div>
+
+<!-- Glossary modal -->
+<div class="modal-back" id="gloss-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="용어집">
+    <button class="close" id="gloss-close" aria-label="닫기">×</button>
+    <h3>📖 용어집</h3>
+    <input class="gloss-search" id="gloss-filter" type="text" placeholder="용어 검색…">
+    <div id="gloss-list"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="tip-pop" id="tip-pop"></div>
+
+<script>
+/* ---------- DATA: glossary ---------- */
+var GLOSSARY = [
+  {t:"재귀", en:"recursion", d:"큰 문제를 자기 자신과 똑같은 모양의 작은 문제로 쪼개서 푸는 방식. 작은 건 바로 처리(base case), 큰 건 쪼개서 자기 자신을 불러 처리하고 결과를 합친다(recursive case). 이 스킬의 구조가 바로 이 모양이다 — 큰 일의 '실행' 자리에 같은 기계가 다시 들어간다."},
+  {t:"base case", en:"기저 사례", d:"재귀에서 더 쪼갤 필요 없이 그냥 바로 처리하는 가장 작은 경우. 이 스킬에선 '작은 일 = 계획+실행으로 바로 처리'가 base case에 해당한다. base case가 없으면 재귀는 끝나지 않는다."},
+  {t:"recursive case", en:"재귀 사례", d:"재귀에서 문제를 더 작은 같은 모양의 문제로 쪼갠 뒤 자기 자신을 다시 부르는 경우. 이 스킬에선 '큰 일 = 쪼개서 각 조각을 다시 이 기계에 넣기'가 recursive case다."},
+  {t:"자기 유사", en:"self-similar / 프랙탈", d:"부분이 전체와 같은 모양을 갖는 성질. 프랙탈이 그 대표 예다. 이 스킬에선 크기가 크든 작든 부품이 늘 다섯 개(크기재기·계획·실행·검증검수·정렬인계)로 똑같이 반복되는 걸 가리킨다."},
+  {t:"모듈", en:"modular", d:"정해진 부품을 상황에 따라 다르게 조립하는 방식. 여기선 레벨(작은·중간·큰)이 정성의 '양'이 아니라 같은 다섯 부품의 '조립법'이 다른 것임을 뜻한다 — 작은 일은 계획+실행만, 큰 일은 쪼개기까지."},
+  {t:"정렬", en:"alignment / 상향 되돌림", d:"쪼갠 조각의 결과를 위로 올려 상위 계획을 다시 맞추는 되돌림. 위→아래 쪼개기만 하면 죽은 트리지만, 이 상향 화살표가 있어야 트리가 '살아있는 루프'가 된다. 5번 부품 '정렬·인계'의 핵심이다."},
+  {t:"핸드오프", en:"handoff", d:"작업을 다음 사람(또는 내일의 나)에게 넘기는 인계. 이 스킬은 핸드오프를 단순 '요약'이 아니라 '재개 계약'으로 격상시켜, 이어받는 사람이 되묻지 않고 바로 일할 수 있어야 완료로 인정한다."},
+  {t:"재개 계약", en:"resume contract", d:"핸드오프를 '요약' 이상으로 끌어올린 개념. 다음 실행자가 맥락을 되묻지 않고 그대로 이어받아 재개할 수 있도록, 필요한 정보를 계약처럼 다 담아 넘기는 것."},
+  {t:"검증", en:"verification", d:"'시킨 대로 됐나'를 확인하는 것. 명세·지시대로 구현됐는지를 본다. '원하던 게 맞나'를 보는 검수(validation)와는 다른 질문이라, 이 스킬은 둘을 분리한다."},
+  {t:"검수", en:"validation", d:"'원하던 게 맞나'를 확인하는 것. 시킨 대로 됐어도(검증 통과) 정작 원하던 결과가 아닐 수 있어서, 검증과 별개로 본다. '테스트 통과 ≠ 검수'가 이 스킬의 못 박은 원칙이다."},
+  {t:"정합성", en:"alignment / 부합", d:"결과물이 애초 의도·요구와 어긋나지 않고 맞아떨어지는 상태. 완료의 5요소(검증·검수·증거·정합성·핸드오프) 중 하나로, 부분이 전체 목표와 어긋나지 않았는지를 본다."},
+  {t:"강제 상향", en:"forced escalation", d:"작아 보이는 일이라도 스키마·계약·사용자 대면을 건드리면 난이도 등급을 무조건 올리는 규칙. '조용히 남을 깨뜨리는 작은 일'을 잡기 위한 장치다."},
+  {t:"번짐", en:"blast radius / 파급", d:"어떤 변경이 눈에 안 보이게 다른 곳까지 영향을 미치는 범위. 이 스킬은 위험을 '눈에 보이는 크기'가 아니라 이 '보이지 않는 번짐'으로 잰다."},
+  {t:"메타 검증", en:"meta-validation", d:"검증 기준 자체가 제대로 된 기준인지 다시 검사하는 단계. 채점표를 채점하는 셈이다. '내가 만든 채점표가 허술할 수 있다'는 겸손을 구조로 박은 자리."},
+  {t:"R1~R6", en:"", d:"일의 무게(난이도·rigor)를 재는 6단계 척도. 이 눈금으로 작업의 무게를 매겨 어느 Level로 굴릴지 정한다. '크기에 맞는 정성'(믿음 1)이 여기서 시작된다."},
+  {t:"Level 0~3", en:"", d:"작업을 굴리는 무게 등급 4단계. R1~R6로 잰 무게를 이 레벨로 나눠, 작은 일은 가볍게 큰 일은 무겁게 처리한다. 가장 무거운 Level 3은 validated-plan에 실행을 위임한다."},
+  {t:"v2.1 개정", en:"", d:"이 스킬(harness)을 다듬은 개정 작업. '작성자 머릿속에 있어서 돌아가던 규칙'을 전부 파일로 꺼낸 작업으로, '내 머릿속에 있는 건 없는 것'(믿음 4)을 스스로 실천한 사례다."},
+  {t:"AI에도 적용", en:"", d:"이 철학이 사람에게만이 아니라 실행자가 Claude(AI)일 때도 똑같이 적용된다는 뜻. '알아서 신중하게'라고 믿지 않고 누가 일하든 증거를 요구하는 일관된 태도다."},
+  {t:"development-harness", en:"", d:"개발 작업을 난이도별(Level 0~3)로 굴리는 상위 관제탑 스킬. 이 문서는 그 스킬을 '왜' 이렇게 만들었는지(설계 철학)를 담는다. 규칙이 '무엇'이라면 이 문서는 '왜'다."},
+  {t:"validated-plan", en:"", d:"harness의 가장 무거운 Level 3 작업을 맡는 실행 커널 스킬. 계획과 채점 기준을 함께 성숙시키고 메타 검증까지 돌린 뒤 실행·Gap 보완으로 완주한다. 자매 문서로 정리 페이지가 있다."}
+];
+
+/* ---------- DATA: FAQ ---------- */
+var FAQ = [
+  {q:"‘재귀(recursion)’가 개발이랑 무슨 상관인가요? 왜 이 철학에 등장하죠?", a:"재귀는 원래 프로그래밍에서 <b>큰 문제를 자기 자신과 똑같은 모양의 작은 문제로 쪼개서 푸는 방식</b>을 말합니다. 그런데 이 스킬의 저자는 코드가 아니라 <b>일의 감각</b>으로 같은 결론에 닿았어요 — 큰 작업의 ‘실행’ 자리에 똑같은 기계(크기재기→계획→실행→검증검수→정렬인계)가 다시 들어가고, 작은 건 바로 처리(base case)하고 큰 건 쪼개서 자기 자신을 부른다(recursive case). 즉 재귀는 비유가 아니라, 만드는 일의 본래 모양을 정확히 가리키는 이름입니다."},
+  {q:"믿음이랑 규칙이 어떻게 연결되나요? 그냥 좋은 말 아닌가요?", a:"핵심은 이 다섯 믿음이 <b>‘좋은 말’로 끝나지 않고 실제 설계 선택에 박혀 있다</b>는 점입니다. ‘위험은 번짐으로 잰다’는 믿음은 → 스키마·계약을 건드리면 무조건 등급을 올리는 <b>강제 상향 규칙</b>이 되고, ‘머릿속에 있는 건 없는 것’은 → 핸드오프를 ‘재개 계약’으로 격상시킨 규칙이 되며, ‘내 판단조차 의심한다’는 → 채점표를 채점하는 <b>메타 검증</b>이 됩니다. 각 섹션의 회색 ‘박힌 자리’ 칸이 그 연결을 보여줍니다."},
+  {q:"이 문서는 development-harness랑 무슨 관계인가요?", a:"development-harness는 개발 작업을 난이도별로 굴리는 <b>규칙(rulebook)</b>이고, 이 문서는 그 규칙들이 <b>어떤 믿음에서 나왔는지</b>를 담은 자매 문서입니다. 규칙이 “무엇을 하라”라면 이 문서는 “왜 이렇게 하라”죠. 스킬을 처음 접하는 사람이 “이 도구가 왜 이렇게 깐깐한지”를 이해하는 가장 빠른 길로 쓰라고 만든 겁니다. 규칙 자체는 <a href='development-harness-정리.html'>정리 페이지</a>에서 봅니다."},
+  {q:"비개발자인데 이걸 왜 알아야 하나요?", a:"이 철학은 코드에만 해당하는 게 아니라 <b>‘무언가를 만들어 끝내는 모든 일’</b>에 해당하기 때문입니다. 집 공사든 보고서든 행사 준비든, 크기에 맞게 정성 쓰고, ‘됐다’는 느낌 대신 증거를 남기고, 다음 사람이 이어받게 넘기고, 내 판단을 한 번 더 의심하는 건 어디서나 통합니다. 각 섹션 끝의 🏠 카드가 이 원칙들을 집 공사 비유로 옮겨 놓은 이유예요 — 개발 배경 없이도 그림이 잡히도록요."},
+  {q:"‘AI에게도 적용된다’는 게 무슨 뜻인가요?", a:"이 스킬은 실행자가 사람이든 Claude(AI)든 <b>“알아서 신중하게 하겠지”라고 믿지 않는다</b>는 뜻입니다. 사람에게 증거를 요구하듯 AI에게도 똑같이 증거를 요구하죠. “누가 일하든 신뢰는 증거 위에서만 준다”는 일관된 태도라서, AI가 “다 됐습니다”라고 말해도 그 말 자체를 믿지 않고 검증·검수·핸드오프를 통과했는지로 판단합니다. 실행 주체가 바뀌어도 잣대는 바뀌지 않는 거예요."},
+  {q:"‘정렬(위로 되돌리는 화살표)’이 그렇게 중요한 이유가 뭔가요?", a:"이게 없으면 재귀가 아니라 그냥 <b>죽은 조직도(트리)</b>가 되기 때문입니다. 큰 일을 작은 일로 쪼개 내려가기만 하면, 아래에서 뭘 발견하든 위 계획은 그대로 굳어 있어요. 그런데 조각 하나가 끝날 때마다 그 결과를 <b>위로 올려 상위 계획을 다시 짜면</b>, 전체가 살아 움직이는 루프가 됩니다. “쪼개 → 해봐 → 위로 맞춰 → 다시 짜”의 마지막 ‘위로 맞춰’가 정렬이고, 그래서 5번 부품이 늘 ‘정렬·인계’로 끝나는 겁니다."},
+  {q:"‘검증’과 ‘검수’를 왜 굳이 다른 말로 나누나요?", a:"둘이 서로 <b>다른 질문</b>이기 때문입니다. 검증(verification)은 “시킨 대로 됐나”, 검수(validation)는 “원하던 게 맞나”를 봅니다. 시킨 대로 정확히 만들었는데도 정작 원하던 결과가 아닐 수 있죠 — 그래서 “테스트 통과 ≠ 검수”라고 못 박은 겁니다. 이 둘을 하나로 뭉치면 ‘됐다’의 정의가 흐려지고, 결국 만든 사람의 느낌으로 완료를 선언하게 됩니다."},
+  {q:"크기가 커지면 정성을 더 쏟는다는 건데, 그럼 큰 일이 그냥 ‘더 무거운 작은 일’ 아닌가요?", a:"아니라는 게 이 구조의 핵심입니다. 레벨(작은·중간·큰)은 정성의 <b>‘양’이 아니라 부품의 ‘조립법’</b>이 다른 겁니다. 작은 일은 계획+실행만, 중간 일은 검증세트가 더 붙고, 큰 일은 <b>먼저 쪼개기</b>라는 다른 부품이 앞에 옵니다. 특히 큰 일은 ‘실행’ 자리에 같은 기계가 통째로 다시 들어가서(재귀), 양이 늘어난 게 아니라 구조가 한 겹 접힌 거예요."}
+];
+
+/* ---------- render glossary ---------- */
+function renderGloss(filter){
+  filter=(filter||"").trim().toLowerCase();
+  var box=document.getElementById('gloss-list'); box.innerHTML='';
+  GLOSSARY.forEach(function(g){
+    var hay=(g.t+' '+g.en+' '+g.d).toLowerCase();
+    if(filter && hay.indexOf(filter)<0) return;
+    var div=document.createElement('div'); div.className='gloss-item'; div.id='gloss-'+slug(g.t);
+    div.innerHTML='<div class="gt">'+esc(g.t)+(g.en?'<span class="en">'+esc(g.en)+'</span>':'')+'</div><div class="gd">'+esc(g.d)+'</div>';
+    box.appendChild(div);
+  });
+}
+function slug(s){return s.replace(/[^a-zA-Z0-9가-힣]/g,'-').toLowerCase();}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ---------- glossary modal open/close ---------- */
+var glossModal=document.getElementById('gloss-modal');
+function openGloss(term){
+  renderGloss('');
+  glossModal.classList.add('show');
+  document.getElementById('gloss-filter').value='';
+  if(term){
+    var el=document.getElementById('gloss-'+slug(term));
+    if(el){el.style.background='var(--toss-blue-bg)'; el.scrollIntoView({block:'center'}); setTimeout(function(){el.style.background='';},1600);}
+  } else {document.getElementById('gloss-filter').focus();}
+}
+function closeGloss(){glossModal.classList.remove('show');}
+document.getElementById('btn-gloss').onclick=function(){openGloss();};
+document.getElementById('gloss-close').onclick=closeGloss;
+glossModal.onclick=function(e){if(e.target===glossModal)closeGloss();};
+document.getElementById('gloss-filter').oninput=function(e){renderGloss(e.target.value);};
+
+/* ---------- inline term click -> open glossary ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('.term');
+  if(t){e.preventDefault(); openGloss(t.getAttribute('data-term')||t.textContent);}
+});
+
+/* ---------- render FAQ ---------- */
+function renderFAQ(){
+  var box=document.getElementById('faq-list'); if(!box) return;
+  FAQ.forEach(function(f,i){
+    var item=document.createElement('div'); item.className='faq-item';
+    item.innerHTML='<button class="faq-q" aria-expanded="false"><span>'+esc(f.q)+'</span><span class="chev">▾</span></button>'
+      +'<div class="faq-a"><div class="faq-a-inner">'+f.a+'</div></div>';
+    box.appendChild(item);
+  });
+  box.addEventListener('click',function(e){
+    var btn=e.target.closest('.faq-q'); if(!btn) return;
+    var exp=btn.getAttribute('aria-expanded')==='true';
+    btn.setAttribute('aria-expanded',String(!exp));
+    var a=btn.nextElementSibling;
+    a.style.maxHeight=exp?'0':(a.scrollHeight+40)+'px';
+  });
+}
+
+/* ---------- tooltip on [data-tip] ---------- */
+var tipPop=document.getElementById('tip-pop');
+document.addEventListener('mouseover',function(e){
+  var el=e.target.closest('[data-tip]'); if(!el) return;
+  tipPop.textContent=el.getAttribute('data-tip');
+  var r=el.getBoundingClientRect();
+  tipPop.style.left=Math.min(Math.max(r.left,8),window.innerWidth-310)+'px';
+  tipPop.style.top=(r.bottom+8)+'px';
+  tipPop.classList.add('show');
+});
+document.addEventListener('mouseout',function(e){
+  if(e.target.closest('[data-tip]')) tipPop.classList.remove('show');
+});
+
+/* ---------- theme ---------- */
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('btn-theme').textContent=t==='dark'?'☀️':'🌙';
+  try{localStorage.setItem('ph-theme',t);}catch(e){}
+}
+(function(){var s='light';try{s=localStorage.getItem('ph-theme')||'light';}catch(e){} setTheme(s);})();
+document.getElementById('btn-theme').onclick=function(){
+  setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+};
+
+/* ---------- progress bar + toc active ---------- */
+var pbar=document.getElementById('progress-bar');
+var tocLinks=Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+function onScroll(){
+  var h=document.documentElement;
+  var sc=h.scrollTop||document.body.scrollTop;
+  var max=h.scrollHeight-h.clientHeight;
+  pbar.style.width=(max>0?(sc/max*100):0)+'%';
+  var cur=null;
+  document.querySelectorAll('section[id], div[id="hero"]').forEach(function(sec){
+    if(sec.getBoundingClientRect().top<120) cur=sec.id;
+  });
+  tocLinks.forEach(function(a){a.classList.toggle('active',a.getAttribute('href')==='#'+cur);});
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+
+/* ---------- bookmark ---------- */
+document.getElementById('btn-bookmark').onclick=function(){
+  try{localStorage.setItem('ph-bookmark',String(window.scrollY)); toast('🔖 현재 위치를 저장했어요');}catch(e){toast('저장 실패');}
+};
+(function(){
+  try{var b=localStorage.getItem('ph-bookmark');
+    if(b && Number(b)>200){setTimeout(function(){toast('🔖 저장한 위치가 있어요 — B로 이동',3200); window.__bm=Number(b);},900);}
+  }catch(e){}
+})();
+
+/* ---------- toast ---------- */
+var toastEl=document.getElementById('toast'), toastTimer;
+function toast(msg,ms){toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){toastEl.classList.remove('show');},ms||2200);}
+
+/* ---------- search highlight ---------- */
+var searchInput=document.getElementById('search-input');
+function clearHL(){
+  document.querySelectorAll('main .hl').forEach(function(m){
+    var p=m.parentNode; p.replaceChild(document.createTextNode(m.textContent),m); p.normalize();
+  });
+}
+function doSearch(q){
+  clearHL();
+  q=q.trim(); if(q.length<3){return;}
+  var rx=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+  var main=document.getElementById('main');
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    if(!n.nodeValue.trim())return NodeFilter.FILTER_REJECT;
+    if(n.parentNode.closest('script,style,.faq-a'))return NodeFilter.FILTER_REJECT;
+    return rx.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+  }});
+  var nodes=[],n; while(n=walker.nextNode())nodes.push(n);
+  var first=null;
+  nodes.forEach(function(node){
+    var span=document.createElement('span');
+    span.innerHTML=esc(node.nodeValue).replace(rx,function(m){return '<span class="hl">'+m+'</span>';});
+    node.parentNode.replaceChild(span,node);
+    if(!first)first=span.querySelector('.hl');
+  });
+  if(first)first.scrollIntoView({block:'center',behavior:'smooth'});
+}
+var stimer;
+searchInput.addEventListener('input',function(e){clearTimeout(stimer); var v=e.target.value; stimer=setTimeout(function(){doSearch(v);},250);});
+
+/* ---------- keyboard shortcuts ---------- */
+document.addEventListener('keydown',function(e){
+  if(/input|textarea/i.test(document.activeElement.tagName)){
+    if(e.key==='Escape'){document.activeElement.blur();}
+    return;
+  }
+  var k=e.key.toLowerCase();
+  if(k==='g'){openGloss();}
+  else if(k==='t'){document.getElementById('btn-theme').click();}
+  else if(k==='b'){
+    if(window.__bm){window.scrollTo({top:window.__bm,behavior:'smooth'}); toast('🔖 저장한 위치로 이동');}
+    else{document.getElementById('btn-bookmark').click();}
+  }
+  else if(e.key==='Escape'){closeGloss();}
+});
+
+/* ---------- self-diagnosis ---------- */
+function initDiag(){
+  var form=document.getElementById('diag-form'); if(!form) return;
+  var btn=document.getElementById('diag-btn'), res=document.getElementById('diag-result');
+  btn.onclick=function(){
+    var boxes=form.querySelectorAll('input[type=checkbox]');
+    var score=0; boxes.forEach(function(b){if(b.checked)score++;});
+    var grade,msg,color;
+    if(score<=1){grade='아직 ‘의지력’에 기대고 있어요'; color='var(--danger)'; msg='지금은 조심성을 대체로 개인의 성실함에 맡기고 있는 모양이에요. 이 스킬의 출발점이 바로 여기입니다 — 그 약점은 다짐이 아니라 구조로 막는 게 낫다는 것. 다섯 믿음 중 한둘만 절차로 바꿔 봐도 결과가 달라집니다.';}
+    else if(score<=3){grade='절반은 이미 구조로 일하고 있네요'; color='var(--toss-blue)'; msg='몇 가지는 이미 습관이 됐군요. 남은 항목(특히 ‘증거로 완료 판단’과 ‘내 판단 의심’)까지 절차로 박아 두면, 바쁘거나 지칠 때도 품질이 무너지지 않습니다. 의지력이 아니라 구조가 지켜 주니까요.';}
+    else{grade='당신은 이미 이 철학으로 일하고 있어요'; color='var(--success)'; msg='다섯 믿음을 대부분 몸으로 실천하고 있군요. 이 스킬이 하는 일은 그걸 기분이나 컨디션에 맡기지 않고 “안 하면 통과가 안 되는” 구조로 고정하는 것뿐입니다. 이미 하고 있다면, 그 감각을 규칙으로 적어 다음 사람에게 넘겨 보세요.';}
+    res.innerHTML='<div class="grade" style="color:'+color+'">'+grade+' (체크 '+score+'개)</div><p style="margin:8px 0 0">'+msg+'</p>';
+    res.classList.add('show'); res.scrollIntoView({block:'nearest',behavior:'smooth'});
+  };
+}
+
+/* ---------- init after DOM ---------- */
+document.addEventListener('DOMContentLoaded',function(){
+  renderFAQ(); initDiag(); onScroll();
+});
+</script>
+</body>
+</html>
