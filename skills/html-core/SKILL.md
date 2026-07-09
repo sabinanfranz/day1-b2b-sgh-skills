@@ -49,11 +49,11 @@ description: INTERNAL — 직접 호출하지 마세요. html-explain·html-coac
 
 ## 2. 이중 humanize 패스 (Fidelity First)
 
-직접 텍스트를 고치지 말고 `Skill` 도구로 `humanize-korean`을 호출(또는 `humanize-monolith` 에이전트). 의미·수치·인용·고유명사 100% 보존, 문체·리듬·AI 티만 손봄.
+직접 감으로 고치지 말고 **번들 내장 룰북** `references/quick-rules.md`를 Read해 그 탐지·처방·자체검증 체크리스트·등급 기준을 그대로 적용한다. 의미·수치·인용·고유명사 100% 보존, 문체·리듬·AI 티만 손봄. **이 번들은 자기완결적이다 — 외부 humanize 스킬 설치 여부와 무관하게 두 패스 모두 quick-rules로 상시 수행하며, 미설치로 인한 강등은 없다.**
 
-> **humanize 스킬 미설치 시(graceful 강등)**: 이 플러그인에는 humanize 스킬이 포함되지 않는다. 사용 가능한 스킬 목록에 없으면 두 패스를 **verification set의 VF-04(번역투 스모크) + VF-05식 표본 사람 판독 + 아래 보존 원칙(의미·수치·인용·고유명사 불변) 하의 보수적 자체 윤문**으로 강등하고, §7 보고에 "humanize 강등 — 스킬 미설치"를 명시한다.
+> **정밀 윤문 옵션**: 사용 가능한 스킬 목록에 `humanize-korean`이 있으면 대량·고정밀 입력(quick-rules 자가채점 C 이하)에 한해 그 파이프라인을 대신 써도 된다. 없으면 quick-rules가 정본.
 
-- **1차(HTML 변환 전)**: 원본 md 본문을 윤문 → 이후 변환 입력은 윤문본. 5,000자 이하면 `humanize-monolith`, 이상·정밀 필요 시 `humanize-korean` 파이프라인. 윤문 후 수치·고유명사 보존을 mapping 표로 1회 확인.
+- **1차(HTML 변환 전)**: 원본 md 본문을 quick-rules로 윤문 → 이후 변환 입력은 윤문본. 윤문 후 수치·고유명사 보존을 mapping 표로 1회 확인.
 - **2차(self-check 통과 후)**: HTML 변환 중 새로 쓴 산문(FAQ 답변·일상어 풀이·Hero/TL;DR·사례 시사)에 다시 낀 AI 티 제거.
   - **윤문 대상**: 보이는 한글 산문(`<p>`·리스트·FAQ·Hero/TL;DR·표 셀 설명·캡션).
   - **절대 비대상**: 태그·속성·`class`/`id`/`href`/`data-*`·`<script>`·`<style>`·수치/단위/날짜·큰따옴표 인용문 내부·고유명사/약어 토큰(anchor 텍스트 포함)·Glossary 용어 키.
