@@ -12,6 +12,7 @@ Claude Code 세션에서:
 /plugin install srt-qa-pipeline@day1-b2b-sgh-skills
 /plugin install development-harness@day1-b2b-sgh-skills
 /plugin install html-edu-suite@day1-b2b-sgh-skills
+/plugin install ax-driver-tree@day1-b2b-sgh-skills
 ```
 
 로컬 경로로 테스트 시:
@@ -132,6 +133,41 @@ Claude Code 세션에서:
 
 **기존 로컬 스킬 충돌 시**: `~/.claude/skills/`에 같은 이름(html-coach 등)을 직접 설치해 두었다면 플러그인 설치 전에 백업 후 제거 권장.
 
+---
+
+### ax-driver-tree
+
+회사명 하나만 주면 **공개자료만으로** 사전 미팅용 드라이버 가설을 만드는 분석 파이프라인. 전제는 "이 작업의 유일한 실패 모드는 그럴듯한 헛소리"라는 것이다 — LLM은 재무제표를 안 읽어도 분해식을 쓰고, 신년사를 안 봐도 "AI 기반 개인화 강화"라고 쓴다. 그걸 막는 장치가 스킬의 본체다.
+
+포함 스킬:
+
+- `ax-driver-tree` — SKILL.md + 참조 7종 (`collection.md` 9레인 수집·5단 폴백 · `hypothesis-gap.md` 소스 간 충돌 가설 · `decomposition.md` 2단 분해와 검사 5종 · `filters.md` 동어반복·진입장벽 · `precedent.md` 타사 사례 · `kpi-relink.md` KPI 재정의 · `modes.md` 배치·인터뷰·업종자산 모드)
+
+핵심 설계:
+
+- **참신함은 수집이 아니라 대조에서 나온다** — 공개자료는 경쟁 대행사도 똑같이 읽는다. 값은 같은 자료를 시간축(사라진 말·새로 나온 말)과 소스축(말 vs 돈 vs 사람 vs 애널리스트 압박)으로 잘랐을 때 나온다
+- **분해 축은 발명하지 않고 공시에서 가져온다** — 1단은 공시 세그먼트로 덧셈, 2단만 곱셈으로 추론. 단위 상쇄·이중 계산·통제 가능성·덧셈 위장·카운트형 항 5종 검사를 통과해야 다음으로 넘어간다
+- **진부함은 "흔한 말"이 아니라 "누구나 할 수 있는 일"** — 판정 기준은 진입장벽("경쟁사가 이걸 하려면 뭐가 막히나"). 탈락이 아니라 **승격** 판정이므로 낯선 후보가 먼저 죽지 않는다
+- 사람은 게이트 2개(목표 선택 · 세그먼트 선택)에서만 개입한다. 선택지 3개·설명 1줄 상한 강제 — 게이트에 분석 결과를 늘어놓으면 예산이 깨진다
+
+트리거 예시:
+
+- "{회사명} 사전 분석"
+- "드라이버 도출", "레버 분해", "선행지표"
+- "AX 과제 우선순위", "로직 트리"
+- "충돌 가설", "KPI 재정의", "배치 분석"
+
+산출물은 작업 폴더에 생성:
+
+- `{회사명}_드라이버.md` — 시계열 대조 / 충돌 가설 / 2단 분해 / 승격 드라이버 3~5개 / 잔류 후보 / **못 채운 것(= 미팅 질문 목록)**
+- `_수집/{회사명}/1_신년사.md` … `9_공표목표.md` — 레인별 원문 캐시. 재실행 시 수집(예산의 33%)을 건너뛴다
+
+**소요 시간**: 기본 약 60분(사용자 대기 포함), 축소 모드 40분. 캐시가 있는 재실행은 더 짧다.
+
+**상장사 전제**: 비상장이면 공시 세그먼트(S2)와 레인 6·7·9가 비어 시작 전에 알린다. 시계열 2시점을 5단 폴백까지 못 채우면 **일부러 멈춘다** — 시계열 없이 완주하면 어느 회사에나 해당되는 일반론이 나오고, 그게 이 스킬이 막으려는 바로 그 실패다.
+
+**기존 로컬 스킬 충돌 시**: `~/.claude/skills/ax-driver-tree`를 직접 설치해 두었다면 플러그인 설치 전에 백업 후 제거 권장.
+
 ## 온보딩 · 학습 자료
 
 `development-harness`·`validated-plan`을 처음 접하는 팀원을 위한 학습 자료를 [`docs/`](docs/)에 두었다. 스킬을 설치·실행하기 전에 "무엇을 하는 도구이고 언제 쓰는가", 그리고 "왜 이렇게 만들었나"를 먼저 잡는 용도 — 집 수리·인테리어 공사 비유로 설명한다.
@@ -148,6 +184,7 @@ standalone HTML이라 브라우저로 바로 열면 된다. 자세한 안내·�
 - **validated-plan / development-harness**: 순정 Claude Code만으로 동작 — **OMC 불필요** (v0.3.0부터). 서브에이전트 위임은 내장 `general-purpose` 에이전트 + 스킬에 내장된 역할 프롬프트(planner/critic/architect/executor)로 실행된다. development-harness의 Level 3만 validated-plan 플러그인이 필요.
 - **srt-qa-pipeline**: Python 3.10+ · Node.js 16+ 필요. OMC 의존성 없음
 - **html-edu-suite**: 순정 Claude Code만으로 동작 — **OMC 불필요**. `humanize-korean`(선택, 없으면 자동 강등) · Preview MCP(선택, 없으면 수동 확인). 검증 스크립트에 Node.js 권장
+- **ax-driver-tree**: 순정 Claude Code만으로 동작 — **OMC 불필요**. 번들 스크립트·외부 런타임 없음(Python·Node 불필요). 단 웹 접근(`WebSearch`/`WebFetch`)과 서브에이전트 팬아웃을 쓰므로 **네트워크가 필요**하다
 
 ## 디렉터리 구조
 
@@ -176,7 +213,8 @@ day1-b2b-sgh-skills/
     ├── html-coach/         # SKILL.md + references/ (learning·judgment-architecture 외 4종)
     ├── html-core/          # SKILL.md + references/ (revision-contract·pagination·visual-translation·verification-set)
     ├── learning-audit/     # SKILL.md + references/ (persona-grid·output-schema·friction-taxonomy·validation-set-{explain,b2,b1})
-    └── learning-revise/    # SKILL.md + references/ (prescription-recipes)
+    ├── learning-revise/    # SKILL.md + references/ (prescription-recipes)
+    └── ax-driver-tree/     # SKILL.md + references/ (collection·hypothesis-gap·decomposition·filters·precedent·kpi-relink·modes)
 ```
 
 ## 스킬 추가 방법
@@ -188,6 +226,7 @@ day1-b2b-sgh-skills/
 
 ## 릴리스 이력
 
+- **v0.6.0** (2026-07-30) — `ax-driver-tree` 플러그인 신규 추가 (스킬 1개 + 참조 7종). 공개자료 9레인 병렬 수집 → 시계열 대조·소스 간 충돌 가설 → 공시 세그먼트 덧셈 분해 → 곱셈 분해(검사 5종) → 동어반복·진입장벽 2중 필터 → 승격 드라이버 3~5개. 실측 1회(상장 소비재)로 파이프라인을 완주시키며 발견한 결함 4건을 반영: **서브에이전트 산출물 파일 저장 강제**(최종 응답 의존 금지 — 팬아웃 8개가 전원 빈 응답을 돌려준 사고) · **경로 회사명 네임스페이스**(산출물 덮어쓰기 금지 — 병행 세션 충돌 사고) · **카운트형 항 함정 검사 신설**(`~수` 레버가 후보 8개 중 6개를 동어반복으로 잃음) · **시간 예산 실측 재산정**(30분 → 60분, 산출물 작성 시간이 예산에 없었음)
 - **v0.5.1** (2026-07-06) — `docs/` 온보딩·학습 자료 추가 (development-harness 정리 md·html, validated-plan 정리 html, 설계 철학 PHILOSOPHY md·html). 스킬 동작 변경 없음 — 문서 전용
 - **v0.5.0** (2026-07-05) — `html-edu-suite` V&V 격상: verification set 신설(`html-core/references/verification-set.md` — VF-01~16 전 산출물 무조건 통과 게이트 + 실패 경로·루프 캡 단일 정본) · pagination·visual-translation 전 산출물 필수화(+P8 페이지 모드 재정의, 기본 인터랙션 9개+P) · validation set 3종 신설(VAL-E·VAL-B2·VAL-B1, learning-audit 소유) · html-explain에도 validation 사이클 의무화(audit 읽기형 모드) · learning-revise 종료 계약 확장(VAL P0급 fail 0) + 마감 humanize 패스. 이식성 처리(절대경로 제거·humanize 자동 강등·`.bak` 제거) 재적용
 - **v0.4.0** (2026-07-03) — `html-edu-suite` 플러그인 신규 추가 (스킬 5개: html-explain·html-coach·html-core·learning-audit·learning-revise). 교수설계 학습 아키텍처(T1×4+T2×7)·audit⇄revise 검증 루프 포함. 이식성 처리: 절대경로 제거, humanize-korean 미설치 시 자동 강등

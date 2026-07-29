@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Day1 B2B 본부에서 사용하는 Claude Code 스킬 모음",
-    "version": "0.5.1"
+    "version": "0.6.0"
   },
   "plugins": [
     {
@@ -50,6 +50,15 @@
         "./skills/html-core",
         "./skills/learning-audit",
         "./skills/learning-revise"
+      ]
+    },
+    {
+      "name": "ax-driver-tree",
+      "description": "회사명 하나로 공개자료 9종(신년사·IR공시·채용공고·보도자료·경쟁사·컨콜 Q&A·재무제표 3개년·임원 인터뷰·공표 목표)을 병렬 수집해 목표 → 임팩트 지표 → 세그먼트(덧셈 분해) → 레버(곱셈 분해) → 선행지표에 걸린 드라이버까지 도출하는 사전 미팅 분석 파이프라인. 엔진 셋 — 시계열 대조(사라진 말) · 소스 간 충돌 가설(말 vs 돈 vs 사람 vs 애널리스트 압박) · 진입장벽 필터(경쟁사가 이걸 하려면 뭐가 막히나). 게이트 2개로 사람이 방향을 잡고, 동어반복·진부함을 구조적으로 걸러낸다. 순정 Claude Code만으로 동작 — 스크립트·OMC 불필요",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/ax-driver-tree"
       ]
     }
   ]
