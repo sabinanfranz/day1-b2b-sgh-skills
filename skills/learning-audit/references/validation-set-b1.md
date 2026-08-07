@@ -1,6 +1,6 @@
 # Validation Set — 판단형 교안 (VAL-B1) · 집행자: learning-audit
 
-> **지위**: html-coach b-1 산출물의 판단 아키텍처 합격 기준. **집행자 = learning-audit(별도 레인)** — 저자의 작성 정본은 judgment-architecture.md. 판정은 **원천 self-check 전문**([H] 판독법·⚠과탐 가드 포함) 기준 — 아래 1줄만으로 pass 금지.
+> **지위**: html-coach b-1 산출물의 판단 아키텍처 합격 기준. **집행자 = learning-audit(별도 레인)** — 저자의 작성 정본은 `../../html-coach/references/judgment-architecture.md`. 판정은 **원천 self-check 전문**([H] 판독법·⚠과탐 가드 포함) 기준 — 아래 1줄만으로 pass 금지.
 > 판정값 = pass / fail / 판정불가(→⚠미검증 라우팅). T2는 다모듈만, O-라인은 중규모(8~30 인간강사 동기 라이브) 운영 배포물만 — 해당 없으면 "해당없음".
 > severity 원칙: output-schema P0 정의("혼자면 덮는다") + **메커니즘 배반**(§5 — prose가 옳아도 점수·게이트·JS가 반대 신호면 학습자는 메커니즘을 믿는다) 대조. M-라인 중 분포·게이트 메커니즘(M1·M2·M4·M5)=P0급, 표현·연결(M3·M6·M7)=P1급.
 > **★ = 구조 계약**: fail 시 수술 불가 — html-coach 재생성 라우팅 + 사용자 에스컬레이션.

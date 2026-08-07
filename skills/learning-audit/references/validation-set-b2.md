@@ -1,6 +1,6 @@
 # Validation Set — 절차형 교안 (VAL-B2) · 집행자: learning-audit
 
-> **지위**: html-coach b-2 산출물의 학습 아키텍처 합격 기준. **집행자 = learning-audit(별도 레인)** — 저자(html-coach)의 작성 정본은 learning-architecture.md·instructional-rules.md. 판정은 **원천 self-check 전문**([H] 판독법·⚠과탐 가드 포함) 기준 — 아래 1줄만으로 pass 금지.
+> **지위**: html-coach b-2 산출물의 학습 아키텍처 합격 기준. **집행자 = learning-audit(별도 레인)** — 저자(html-coach)의 작성 정본은 `../../html-coach/references/learning-architecture.md`·`../../html-coach/references/instructional-rules.md`. 판정은 **원천 self-check 전문**([H] 판독법·⚠과탐 가드 포함) 기준 — 아래 1줄만으로 pass 금지.
 > 판정값 = pass / fail / 판정불가(→⚠미검증 라우팅). T2 항목은 **다모듈 학습교안일 때만** 심사(스케일 규칙 — 해당 없으면 "해당없음", fail 아님).
 > **★ = 구조 계약**: fail이면 수술(revise)로 못 메우는 골격 부재 — learning-revise 스코프 밖, **html-coach 재생성 라우팅 + 사용자 에스컬레이션**.
 

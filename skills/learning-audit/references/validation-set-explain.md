@@ -1,6 +1,6 @@
 # Validation Set — 이해형 (VAL-E) · 집행자: learning-audit
 
-> **지위**: html-explain 산출물의 콘텐츠 합격 기준. **집행자 = learning-audit(별도 레인)** — 저자(html-explain)는 이 파일을 채점표로 쓰지 않는다(저자의 작성 규칙 정본은 expository-rules.md). 판정은 각 항목의 **원천 self-check 전문**([H] 판독법 포함) 기준으로 수행 — 아래 "판정 기준 1줄"만으로 pass 금지.
+> **지위**: html-explain 산출물의 콘텐츠 합격 기준. **집행자 = learning-audit(별도 레인)** — 저자(html-explain)는 이 파일을 채점표로 쓰지 않는다(저자의 작성 규칙 정본은 `../../html-explain/references/expository-rules.md`). 판정은 각 항목의 **원천 self-check 전문**([H] 판독법 포함) 기준으로 수행 — 아래 "판정 기준 1줄"만으로 pass 금지.
 > 판정값 = **pass / fail / 판정불가** 3값. 판정불가는 fail이 아님 — ⚠미검증 배지 유지로 라우팅(html-core §6 별도 레인 규약).
 > severity 배정 원칙: output-schema P0 정의("혼자면 여기서 덮는다") + 산출물 존재 이유(30분 이해) 훼손 여부 대조.
 

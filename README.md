@@ -21,6 +21,27 @@ Claude Code 세션에서:
 /plugin install srt-qa-pipeline@day1-b2b-sgh-skills
 ```
 
+### Codex에서 HTML Edu Suite 설치
+
+Codex CLI에서 이 저장소를 팀 마켓플레이스로 등록한다.
+
+```bash
+codex plugin marketplace add sabinanfranz/day1-b2b-sgh-skills --ref main
+codex plugin add html-edu-suite@day1-b2b-sgh-skills-codex
+```
+
+또는 Codex에서 `/plugins`를 열고 `Day1 B2B SGH Skills` 마켓플레이스의 `HTML Edu Suite`를 설치한다. 설치 뒤에는 새 세션을 시작해야 번들 스킬이 로드된다.
+
+Codex 플러그인에는 다음 다섯 스킬이 한 묶음으로 들어간다.
+
+- `html-explain` — 읽고 이해하는 설명·리서치·온보딩 HTML
+- `html-coach` — 직접 수행하고 전이하는 자기주도 교안 HTML
+- `html-core` — 공통 비주얼·생성·검증 엔진
+- `learning-audit` — 학습자 관점의 read-only 감수
+- `learning-revise` — 감수 결과를 반영하는 수술적 보강
+
+소스는 `plugins/html-edu-suite/`에 있으며, `.agents/plugins/marketplace.json`이 Codex용 팀 배포 목록이다.
+
 ## 포함 플러그인
 
 ### validated-plan
@@ -155,6 +176,12 @@ standalone HTML이라 브라우저로 바로 열면 된다. 자세한 안내·�
 day1-b2b-sgh-skills/
 ├── .claude-plugin/
 │   └── marketplace.json
+├── .agents/plugins/
+│   └── marketplace.json       # Codex 팀 마켓플레이스
+├── plugins/
+│   └── html-edu-suite/        # Codex용 HTML 교육 스위트 플러그인
+│       ├── .codex-plugin/plugin.json
+│       └── skills/            # html-* + learning-* 5개 스킬
 ├── README.md
 ├── docs/                   # 온보딩·학습 자료 (development-harness/validated-plan 소개·철학 md·html)
 └── skills/
@@ -188,6 +215,7 @@ day1-b2b-sgh-skills/
 
 ## 릴리스 이력
 
+- **v0.6.0** (2026-08-07) — `html-edu-suite` Codex 플러그인과 팀 마켓플레이스 추가. Claude/Codex 공용 HTML 스킬 5개를 Codex에서 설치할 수 있으며, YAML frontmatter를 양쪽 파서에 맞게 정리
 - **v0.5.1** (2026-07-06) — `docs/` 온보딩·학습 자료 추가 (development-harness 정리 md·html, validated-plan 정리 html, 설계 철학 PHILOSOPHY md·html). 스킬 동작 변경 없음 — 문서 전용
 - **v0.5.0** (2026-07-05) — `html-edu-suite` V&V 격상: verification set 신설(`html-core/references/verification-set.md` — VF-01~16 전 산출물 무조건 통과 게이트 + 실패 경로·루프 캡 단일 정본) · pagination·visual-translation 전 산출물 필수화(+P8 페이지 모드 재정의, 기본 인터랙션 9개+P) · validation set 3종 신설(VAL-E·VAL-B2·VAL-B1, learning-audit 소유) · html-explain에도 validation 사이클 의무화(audit 읽기형 모드) · learning-revise 종료 계약 확장(VAL P0급 fail 0) + 마감 humanize 패스. 이식성 처리(절대경로 제거·humanize 자동 강등·`.bak` 제거) 재적용
 - **v0.4.0** (2026-07-03) — `html-edu-suite` 플러그인 신규 추가 (스킬 5개: html-explain·html-coach·html-core·learning-audit·learning-revise). 교수설계 학습 아키텍처(T1×4+T2×7)·audit⇄revise 검증 루프 포함. 이식성 처리: 절대경로 제거, humanize-korean 미설치 시 자동 강등

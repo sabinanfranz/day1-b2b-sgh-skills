@@ -3,7 +3,7 @@ name: html-core
 description: INTERNAL — 직접 호출하지 마세요. html-explain·html-coach가 공유하는 standalone HTML 생산 엔진입니다(TDS 토스 비주얼 레이어·구조 번역 V1~V6 필수 스캔·페이지네이션 필수 판정·이중 humanize 패스·대용량/다중 생성공정·기본 인터랙션 9개+P·file:// 데이터 로딩·verification set(VF) 무조건 통과 게이트·validation 사이클 배선). 사용자 요청에 직접 트리거되지 않으며, 두 상위 스킬이 Read로 읽어 적용하는 공통 정본입니다.
 ---
 
-> **번들 배치**: 이 플러그인의 다섯 스킬(html-coach·html-explain·html-core·learning-audit·learning-revise)은 형제 폴더로 함께 설치된다. 본문·참조 문서의 `html-core/...`·`learning-audit/...` 같은 스킬 경로 표기는 **이 스킬 폴더 기준 형제 디렉토리**(예: `../html-core/SKILL.md`)를 가리킨다.
+> **번들 배치**: 이 플러그인의 다섯 스킬(html-coach·html-explain·html-core·learning-audit·learning-revise)은 형제 폴더로 함께 설치된다. 형제 스킬 파일은 이 스킬 폴더 기준의 실제 상대경로(예: `../learning-audit/SKILL.md`)로 읽는다.
 
 # html-core — 공유 생산 엔진 (INTERNAL)
 
@@ -63,7 +63,7 @@ description: INTERNAL — 직접 호출하지 마세요. html-explain·html-coac
 
 1. Glossary modal(G 키/좌상단 버튼) — 12+ 항목  2. 셀 hover tooltip  3. 자가진단 체크리스트(5~7 + 자동 점수 + 3등급)  4. progress bar(스크롤, 상단 fixed)  5. 다크 모드 toggle(T 키 + localStorage)  6. FAQ accordion(8+)  7. 상단 검색(3자+ 매칭 highlight)  8. sticky TOC(좌측)  9. 북마크(B 키, localStorage 스크롤 위치)  **P. 페이지 내비**(pagination.md 계약 — 분량 판정에 따라 렌더, 단일 페이지 모드면 미렌더가 정답. 페이지 모드에서 4·7·9는 pagination.md의 페이지 모드 재정의를 따름).
 
-> 절차·교안형은 여기에 **교안 전용 인터랙션(OS 토글·스텝 플레이어·hover 복사·cc-screen)**을 추가 — html-coach의 `references/procedural-interactions.md` 참고.
+> 절차·교안형은 여기에 **교안 전용 인터랙션(OS 토글·스텝 플레이어·hover 복사·cc-screen)**을 추가 — `../html-coach/references/procedural-interactions.md` 참고.
 
 ## 4. 기술 요구
 
@@ -82,7 +82,7 @@ HTML5 semantic · CSS Variables(TDS 토큰 + 다크) · Vanilla JS only(no frame
 
 **① Verification Set — 실행 정본 = `references/verification-set.md`.** **VF-01~15**는 전 산출물이 **무조건 통과**해야 하는 기계·런타임 게이트 — 정적부(VF-01~06·13~15, 구 (a)~(f) 포함)와 런타임부(VF-07~12). **VF-16**(신호 스캔 적정성 [H])은 VF PASS 전제조건이 아니라 validation 단계에서 learning-audit가 심사. **실패 경로·재실행 범위·루프 캡(동일 항목 3연속 OR 총 5회 초과 → §8 승격 검토+에스컬레이션)의 단일 정본도 그 파일이다.** 상위 스킬은 자기 콘텐츠 self-check 항목을 이 세트에 추가한다. "고쳤다/된다" 주장 대신 VF 결과표로. Preview MCP 있으면 그걸로, 없으면 브라우저로.
 
-**② Validation 사이클 — VF PASS 후, 의미·학습 효과의 합격 판정.** 집행자 = **learning-audit(별도 레인)**이 유형별 validation set(learning-audit/references/의 `validation-set-explain.md`(VAL-E) / `validation-set-b2.md`(VAL-B2) / `validation-set-b1.md`(VAL-B1))을 페르소나 워크스루와 함께 심사 → fail·발견을 learning-revise가 수술 → re-audit(동일 페르소나 + VAL 재판정) → **종료 = 전부 해소 AND 신규 P0=0 AND VAL P0급 fail 0**(최대 3사이클, 초과 시 에스컬레이션). ★구조 계약 fail은 수술 불가 — 상위 스킬 재생성 라우팅. 상세 배선은 각 SKILL.md Workflow와 learning-audit·learning-revise가 정본.
+**② Validation 사이클 — VF PASS 후, 의미·학습 효과의 합격 판정.** 집행자 = **learning-audit(별도 레인)**이 `../learning-audit/references/validation-set-explain.md`(VAL-E) / `../learning-audit/references/validation-set-b2.md`(VAL-B2) / `../learning-audit/references/validation-set-b1.md`(VAL-B1)를 페르소나 워크스루와 함께 심사 → fail·발견을 learning-revise가 수술 → re-audit(동일 페르소나 + VAL 재판정) → **종료 = 전부 해소 AND 신규 P0=0 AND VAL P0급 fail 0**(최대 3사이클, 초과 시 에스컬레이션). ★구조 계약 fail은 수술 불가 — 상위 스킬 재생성 라우팅. 상세 배선은 각 SKILL.md Workflow와 learning-audit·learning-revise가 정본.
 
 **별도 레인 규약**: (a) **일반 정의** — 별도 레인 = 작성 컨텍스트를 공유하지 않는 Task 서브에이전트(저자≠검수). learning-audit 등 검수 레인 호출은 이 정의만 따르고, I/O는 각 레인의 정본(예: audit = output-schema)이 정한다. (b) **인용 검증 레인 한정 I/O** — 입력 = (인용문 목록 + 출처 원문/실측 캡처 + 대상 HTML 경로), 출력 = 인용별 3값 판정(실재 확인/불일치/접근 불가). '접근 불가' → ⚠미검증 배지 유지로 라우팅.
 
@@ -93,7 +93,7 @@ HTML5 semantic · CSS Variables(TDS 토큰 + 다크) · Vanilla JS only(no frame
 ## 8. 결함 → 계약 승격
 
 - **트리거**: 동일 결함 유형 2회 재발, 또는 audit 관통 패턴의 원인이 생성기 결함일 때.
-- **라우팅 표**: 생산공정 → core §5·§6 / 기계 검증 게이트 → **verification-set.md VF** / 합격 기준 → **learning-audit/references/validation-set-*.md VAL** / 이해 표면 → expository-rules C / 교안 표면 → instructional-rules C / b-2 구조 → learning-architecture T·L / b-1 구조 → judgment-architecture M·O·R / 진단 렌즈 → friction-taxonomy / 처방 → prescription-recipes.
+- **라우팅 표**: 생산공정 → core §5·§6 / 기계 검증 게이트 → **verification-set.md VF** / 합격 기준 → **`../learning-audit/references/validation-set-*.md` VAL** / 이해 표면 → expository-rules C / 교안 표면 → instructional-rules C / b-2 구조 → learning-architecture T·L / b-1 구조 → judgment-architecture M·O·R / 진단 렌즈 → friction-taxonomy / 처방 → prescription-recipes.
 - **교리 사본 명단 — 개정 시 동반 갱신**:
   - '장면은 결론을 벌어야' = expository C16 · learning-architecture T1-s · judgment T1-1s · **VF-05** · **VAL-E-10 · VAL-B2-04 · VAL-B1-04**(재구성 행).
   - 'validation set ↔ 원천 self-check' = VAL-E ↔ expository-rules · VAL-B2 ↔ learning-architecture+instructional-rules · VAL-B1 ↔ judgment-architecture — **원천 개정 시 해당 VAL 행 동반 갱신**.
