@@ -1,9 +1,10 @@
 ---
 name: html-coach
-description: 학습자가 산출물 '밖에서' 절차를 직접 수행하고 새 문제에 전이하도록 비계하는 자기주도 교안 HTML을 만든다. 단순 md→html 변환이 아니라 교수설계 학습 아키텍처(전체과제 사다리·비계 페이드 A→B→C→D·이중 졸업 게이트·반증가능 함정 검수·나선 전이·로제타 앵커·개념 깊이 다이얼="비개발자가 기술 개념(RAG·agent 등)을 어느 깊이로 배워야 AI에게 지시할 수 있나"의 지시 가능 리터러시)를 적용한다. 성공=학습자가 새 상황에서 그 일을 직접 해낸다(Bloom: Apply/Create, 전이). 두 갈래를 포함한다 — 절차형(b-2)=도구를 직접 조작하는 실습(설치·셋업·CLI 지휘(예: Claude Code)·빌더 워크플로·단계별 따라 만들기)→learning-architecture.md / 판단형(b-1)=정답이 없는 의사결정·모호 발화 되묻기·비즈니스 레버 판단 같은 '사고 실습'을 전문가 분포 대조로 자기주도 훈련→judgment-architecture.md(+중규모 인간강사 운영 §6). Use when 사용자가 학습자가 따라 하고 전이해야 하는 실습/절차/교안 .md를 standalone HTML 교안으로 만들어 달라 할 때. Trigger keywords "교안 html", "튜토리얼 html", "실습 html", "설치 가이드 따라하기 html", "CLI 교안", "claude code 교안", "단계별 따라하기 html", "워크스루 html", "온보딩 절차 html(따라하기형)", "step by step html", "판단 교안 html", "사고 실습 html", "의사결정 훈련 html", "되묻기 훈련 html", "ShadowBox 교안". Do NOT use when 읽어서 이해만 시키면 되는 설명·리서치·리포트·정책·분석형 문서(독자=수용자, 단방향, Bloom Understand)면 → html-explain 사용. 절차어가 섞여도 학습자가 산출물 밖에서 직접 실행/전이하지 않으면 html-explain. 단순 md preview·기존 HTML 수정·debug·외부 의존성(React·Vue·CDN) OK한 정식 페이지도 비대상.
+description: >-
+  학습자가 산출물 밖에서 절차를 직접 수행하고 새 문제에 전이하도록 비계하는 standalone HTML 교안을 만든다. 전체과제 사다리, A→D 비계 페이드, 이중 졸업 게이트, 반증가능 함정, 나선 전이, 로제타 앵커, 개념 깊이 다이얼을 적용한다. 절차형(b-2: 설치·셋업·CLI·빌더·단계별 따라 만들기)과 판단형(b-1: 정답 없는 의사결정·모호 발화 되묻기·비즈니스 판단 훈련)을 지원한다. Use when 사용자가 학습자가 따라 하고 전이해야 하는 실습·절차·교안 .md를 standalone HTML로 만들어 달라고 할 때. Trigger keywords "교안 html", "튜토리얼 html", "실습 html", "CLI 교안", "단계별 따라하기 html", "워크스루 html", "판단 교안 html", "사고 실습 html", "의사결정 훈련 html", "ShadowBox 교안". Do NOT use when 읽어서 이해만 시키면 되는 설명·리서치·리포트·정책·분석형 문서라면 html-explain을 사용한다. 단순 Markdown preview, 기존 HTML 수정·debug, 외부 의존성 사용이 가능한 정식 페이지도 비대상이다.
 ---
 
-> **번들 배치**: 이 플러그인의 다섯 스킬(html-coach·html-explain·html-core·learning-audit·learning-revise)은 형제 폴더로 함께 설치된다. 본문·참조 문서의 `html-core/...`·`learning-audit/...` 같은 스킬 경로 표기는 **이 스킬 폴더 기준 형제 디렉토리**(예: `../html-core/SKILL.md`)를 가리킨다.
+> **번들 배치**: 이 플러그인의 다섯 스킬(html-coach·html-explain·html-core·learning-audit·learning-revise)은 형제 폴더로 함께 설치된다. 형제 스킬 파일은 이 스킬 폴더 기준의 실제 상대경로(예: `../html-core/SKILL.md`)로 읽는다.
 
 # 자기주도 교안 HTML (html-coach)
 
@@ -34,19 +35,19 @@ description: 학습자가 산출물 '밖에서' 절차를 직접 수행하고 �
 - **§6 운영 모델 — 중규모(8~30)+인간 강사 동기 라이브면 적용**: O1~O21(세션 안무 90분 6국면 · 거리 triage k=min(n,6) · 강사를 코드로 강등하는 자기주도 보존 · 무-AI 거리계산·대시보드 · 점수 없는 진전 신호). *AI 코치/소·대규모는 §6 말미 변형 한 줄.*
 - 전문가 분포·함정·루브릭·밴드는 **상류 content.md가 공급**(SKILL이 생성하면 §1 위반).
 
-**1-공통 — 기존 산출물의 개정·병합이면(b-1/b-2 무관)** `html-core/references/revision-contract.md`(정본)를 Read — 불가침 존 열거 → grep-before-edit(행번호 스테일) → 전후 지표 대조 → 재포맷 시 verbatim 충실도 감사 → 저자≠검수 → 리뷰 제안도 base 대조. (b-1 불가침 존 예시는 judgment-architecture §7 보조 참조 / b-2의 불가침 존 예: 졸업 게이트 로직·스텝 플레이어·비계 라벨·섹션 id.)
+**1-공통 — 기존 산출물의 개정·병합이면(b-1/b-2 무관)** `../html-core/references/revision-contract.md`(정본)를 Read — 불가침 존 열거 → grep-before-edit(행번호 스테일) → 전후 지표 대조 → 재포맷 시 verbatim 충실도 감사 → 저자≠검수 → 리뷰 제안도 base 대조. (b-1 불가침 존 예시는 judgment-architecture §7 보조 참조 / b-2의 불가침 존 예: 졸업 게이트 로직·스텝 플레이어·비계 라벨·섹션 id.)
 
 **2. 공유 생산엔진 적용.**
 같은 플러그인의 `../html-core/SKILL.md`를 Read해 TDS 비주얼(+**구조 번역 V1~V6 필수 스캔·페이지네이션 필수 판정**) · 이중 humanize · 생성공정(다중 페이지 공유 셸) · 기본 인터랙션 9개+P · file:// 데이터 · 검증 · 보고를 따른다.
 
 **3. 교안 콘텐츠 규칙 입히기.**
-- `references/instructional-rules.md` — C11(내부 코드 라벨 금지)·C12(도구 화면 실측)·C13(느슨한 정답 기준)·C15(현재 상황→이번 목표)·C14(설치 링크). 필요 시 이해 규칙(html-explain의 expository-rules: 약어·용어·FAQ)도 차용.
+- `references/instructional-rules.md` — C11(내부 코드 라벨 금지)·C12(도구 화면 실측)·C13(느슨한 정답 기준)·C15(현재 상황→이번 목표)·C14(설치 링크). 필요 시 이해 규칙 `../html-explain/references/expository-rules.md`(약어·용어·FAQ)도 차용.
 - `references/procedural-interactions.md` — OS 토글·스텝 플레이어·hover 복사·cc-screen(터미널 화면).
 
 **4. 검증 — 루프를 닫는다.**
-- **verification**: `html-core/references/verification-set.md`(**VF-01~15 무조건 통과 게이트** — VF-16(신호 스캔 적정성)은 validation 단계에서 audit가 심사. 판결-only 플래그 VF-05(구 (e))는 **사람이 T1-1s "장면이 결론을 벌었는가"로 판독**) + instructional-rules §self-check + procedural-interactions §self-check(해당 인터랙션 사용 시) + **해당 아키텍처 §self-check**(b-2: `learning-architecture` / b-1: `judgment-architecture` §1-2·T1-1s 포함 + 중규모면 §6 O-라인 + 개정이면 revision-contract R-라인). 실패 경로·루프 캡은 verification-set.md가 단일 정본.
+- **verification**: `../html-core/references/verification-set.md`(**VF-01~15 무조건 통과 게이트** — VF-16(신호 스캔 적정성)은 validation 단계에서 audit가 심사. 판결-only 플래그 VF-05(구 (e))는 **사람이 T1-1s "장면이 결론을 벌었는가"로 판독**) + instructional-rules §self-check + procedural-interactions §self-check(해당 인터랙션 사용 시) + **해당 아키텍처 §self-check**(b-2: `learning-architecture` / b-1: `judgment-architecture` §1-2·T1-1s 포함 + 중규모면 §6 O-라인 + 개정이면 revision-contract R-라인). 실패 경로·루프 캡은 verification-set.md가 단일 정본.
 - **내장 페르소나 사전필터(축소 역할)**: 저자 레인에서 즉시 고칠 수 있는 기계적 마찰만 잡는 저비용 필터 — 발견 즉시 반영 → 재검증. audit의 대체가 아니다(아래 validation이 항상 돈다).
-- **validation 사이클(전 산출물 필수)**: VF PASS 후 **learning-audit를 별도 레인(규약: html-core §6)으로 호출** — 티어: 단일 모듈 소형 b-2 = quick / b-1 또는 T2 다모듈 = full. audit는 해당 validation set(`learning-audit/references/validation-set-b2.md` 또는 `validation-set-b1.md`) 심사 + 페르소나 워크스루(b-1 고유 P0 2종은 friction-taxonomy 렌즈 F)를 수행, 발견은 output-schema 리포트(ID·VAL 판정표 포함)로 learning-revise 레인에 인계. **종료 기준** = learning-revise 종료 계약(전부 해소 AND 신규 P0=0 AND VAL P0급 fail 0, 최대 3사이클) 준수. **★구조 계약 fail(VAL 표의 ★)은 수술 불가 — 이 스킬로 재생성 라우팅 + 사용자 에스컬레이션.** P1 이하 잔여는 보고에 명시.
+- **validation 사이클(전 산출물 필수)**: VF PASS 후 **learning-audit를 별도 레인(규약: html-core §6)으로 호출** — 티어: 단일 모듈 소형 b-2 = quick / b-1 또는 T2 다모듈 = full. audit는 해당 validation set(`../learning-audit/references/validation-set-b2.md` 또는 `../learning-audit/references/validation-set-b1.md`) 심사 + 페르소나 워크스루(b-1 고유 P0 2종은 friction-taxonomy 렌즈 F)를 수행, 발견은 output-schema 리포트(ID·VAL 판정표 포함)로 learning-revise 레인에 인계. **종료 기준** = learning-revise 종료 계약(전부 해소 AND 신규 P0=0 AND VAL P0급 fail 0, 최대 3사이클) 준수. **★구조 계약 fail(VAL 표의 ★)은 수술 불가 — 이 스킬로 재생성 라우팅 + 사용자 에스컬레이션.** P1 이하 잔여는 보고에 명시.
 
 **5. 보고.**
 html-core §7(VF 결과표·스캔/페이지네이션 판정 기록·validation 사이클 요약 포함) + 적용 아키텍처 계약 충족표(b-2: T1 4개/해당 시 T2 7개 · b-1: T1 + 해당 시 T2 + 중규모면 §6 O-라인) + 적용 분기(b-1/b-2)·스케일 티어 + audit/revise 레인 요약(VAL 판정표 + P1 이하 잔여).

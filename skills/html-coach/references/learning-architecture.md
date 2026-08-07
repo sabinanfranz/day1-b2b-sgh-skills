@@ -92,13 +92,13 @@
 
 ## 설계 후 — 검증 루프를 **닫는다** (탐지로 끝내지 말 것)
 
-출하 전 사전필터로 순진한 페르소나 2회 통독(마찰/복붙)을 할 수 있으나(역할 축소 — 즉시 고칠 기계적 마찰만, audit 대체 아님), **닫는 validation은 learning-audit(quick 이상, 별도 레인 — 규약: html-core §6) → learning-revise 루프가 정본이며 전 산출물 필수**(티어: 단일 모듈 소형 b-2 = quick / b-1 또는 T2 다모듈 = full — 사본: html-coach SKILL Workflow 4, §8 사본 명단). audit는 `learning-audit/references/validation-set-b2.md`(VAL-B2)를 이 계약의 합격 판정표로 심사한다. 발견은 ID 기반 output-schema로 인계. 결손 개념은 처방 4종 세트 적용(정본: learning-revise/references/prescription-recipes.md).
+출하 전 사전필터로 순진한 페르소나 2회 통독(마찰/복붙)을 할 수 있으나(역할 축소 — 즉시 고칠 기계적 마찰만, audit 대체 아님), **닫는 validation은 learning-audit(quick 이상, 별도 레인 — 규약: html-core §6) → learning-revise 루프가 정본이며 전 산출물 필수**(티어: 단일 모듈 소형 b-2 = quick / b-1 또는 T2 다모듈 = full — 사본: html-coach SKILL Workflow 4, §8 사본 명단). audit는 `../../learning-audit/references/validation-set-b2.md`(VAL-B2)를 이 계약의 합격 판정표로 심사한다. 발견은 ID 기반 output-schema로 인계. 결손 개념은 처방 4종 세트 적용(정본: `../../learning-revise/references/prescription-recipes.md`).
 
 ---
 
 ## 개정·병합 — 기존 산출물을 수정할 때 (유형 무관 공통 계약)
 
-정본: `html-core/references/revision-contract.md`(R1~R6)를 그대로 적용한다. b-2 불가침 존 예: 졸업 게이트 체크 로직·스텝 플레이어·cc-screen 블록·비계 라벨 체계·섹션 id.
+정본: `../../html-core/references/revision-contract.md`(R1~R6)를 그대로 적용한다. b-2 불가침 존 예: 졸업 게이트 체크 로직·스텝 플레이어·cc-screen 블록·비계 라벨 체계·섹션 id.
 
 ---
 
@@ -119,5 +119,5 @@
 [H]   [T2-7 깊이]    개념 인벤토리+4눈금 배정 표 존재('이해'≤3)? 지시 가능 개념마다 브리핑 카드 5요소(지시 문법·검수 질문 포함)? 카드가 최초 지시 모듈 직전 1회? 지시 게이트가 다른 소재 자작 요구? 카드가 메커니즘 강의로 비대해지면 T2-5 위반.
 [H]   [루프폐쇄]     닫는 validation이 learning-audit(quick 이상, 전 산출물 필수)→learning-revise 루프로 수행되고(VAL-B2 판정표 포함) 발견(ID)이 반영·재검증됨?
 --- 기존 산출물 개정·병합 시 ---
-[H]   [개정 R1-R6]  html-core/references/revision-contract.md 적용 — 불가침 열거→grep 재확인→지표 대조→verbatim 충실도→저자≠검수→리뷰 base 대조?
+[H]   [개정 R1-R6]  ../../html-core/references/revision-contract.md 적용 — 불가침 열거→grep 재확인→지표 대조→verbatim 충실도→저자≠검수→리뷰 base 대조?
 ```

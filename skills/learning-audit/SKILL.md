@@ -3,7 +3,7 @@ name: learning-audit
 description: 학습·이해 산출물(교안·튜토리얼·온보딩 + 읽기형 학습자료 HTML/md)을 가장 순진한 학습자/독자 페르소나 관점에서 진단하는 read-only 감수 스킬이자, html 스킬 스위트 validation set(VAL-E·VAL-B2·VAL-B1 — references/ 소유)의 공식 집행자. 페르소나 × 차원 × 여정구간(초·중·후반)으로 마찰·이탈·복붙(자기말 설명 불가)·정서적 붕괴를 찾고, 각 발견을 적대적으로 재심(진짜 막힘 vs 과장)해 과탐을 거른다. 절대 산출물을 수정하지 않는다(수정은 learning-revise). 페르소나는 산출물의 명시 타겟에서 동적 생성한다. Use when 교안·학습자료의 약점·이탈 지점·이해 부채를 진단/감수하거나 validation set 심사를 요청받거나 "수강생이 어디서 그만두고 싶어지나/연역적으로 이해되나"를 조사할 때. Trigger keywords "교안 진단", "학습자료 감수", "페르소나 워크스루", "이탈 지점 분석", "복붙 졸업 점검", "이해도 리뷰", "인지적 워크스루", "교안 약점 조사", "validation set 심사". Do NOT use when 교안을 생성(→ html-coach)·읽기형 자료를 생성(→ html-explain)·수정/보강(→ learning-revise)하거나 일반 코드/문서 리뷰일 때.
 ---
 
-> **번들 배치**: 이 플러그인의 다섯 스킬(html-coach·html-explain·html-core·learning-audit·learning-revise)은 형제 폴더로 함께 설치된다. 본문·참조 문서의 `html-core/...`·`learning-audit/...` 같은 스킬 경로 표기는 **이 스킬 폴더 기준 형제 디렉토리**(예: `../html-core/SKILL.md`)를 가리킨다.
+> **번들 배치**: 이 플러그인의 다섯 스킬(html-coach·html-explain·html-core·learning-audit·learning-revise)은 형제 폴더로 함께 설치된다. 형제 스킬 파일은 이 스킬 폴더 기준의 실제 상대경로(예: `../html-core/SKILL.md`)로 읽는다.
 
 # learning-audit — 학습 산출물 적대적 진단 (read-only)
 
